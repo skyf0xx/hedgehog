@@ -1080,7 +1080,7 @@ async function init({ force, core, host = DEFAULT_HOST, hostOnly = false, global
     } else {
       console.log(dim('     for everything from here.'));
     }
-  } else if (core?.manifest.workspace) {
+  } else if (core?.manifest.workspace && existsSync(join(DEST_ROOT, 'package.json'))) {
     // `pnpm install` before the first commit, not after it. The core's
     // commit gate is lefthook, and lefthook's hooks are written by its
     // own postinstall — so a commit made before the install is a commit
@@ -1522,7 +1522,7 @@ async function coreInstallCommand(name, { force = false, recordAdopted = false }
   if (!recordAdopted) {
     console.log('Next steps:');
     const commit = `Commit the files listed above as ${bold(`chore: install ${core.manifest.name} core`)}`;
-    if (core.manifest.workspace) {
+    if (core.manifest.workspace && existsSync(join(DEST_ROOT, 'package.json'))) {
       // Same order as `init`'s: the install writes the commit gate's hooks,
       // so the commit that lands the workspace is already gated.
       console.log(`  1. ${bold('pnpm install')} ${dim('(before the commit, so the commit gate is in place)')}`);
