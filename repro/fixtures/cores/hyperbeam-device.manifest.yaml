@@ -1,0 +1,7 @@
+name: hyperbeam-device
+flag: --hyperbeam-device
+engine: "^6.8.0"
+workspace: workspace/
+template: CLAUDE.core.md
+agents: [device-eng]
+skills: [hedgehog-hyperbeam-loop, hedgehog-bootstrap-hyperbeam-device-core, hyperbeam-device-shapes, hyperbeam-deploy-targets, hyperbeam-update]

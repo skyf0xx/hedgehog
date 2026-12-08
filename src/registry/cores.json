@@ -33,6 +33,14 @@
       "selects_when": "The description names building a plugin, tool, hook, or extension for DeepSeek Harness (DSH) — a Cordis-based agent framework — or otherwise extending an existing DSH installation with new capabilities via its plugin/bundle system. Concrete signals: DSH, DeepSeek Harness, Cordis, `defineTool`, `ctx.tools.register`, a `cordis.patch.yml` manifest, or a request to add a tool that a DSH agent can call. This is the core most often confused with authored: authored fits when no shipped core matches and the planner must design a system shape from scratch, but a DSH plugin already has a fixed, battle-tested shape (the six-layer scaffold → logic → wiring → smoke → bundle → join sequence, one plugin per intent) that authored's from-scratch design would only reinvent worse. Route here whenever the target of the work is a DSH plugin, not a general \"no other core fits\" fallback."
     },
     {
+      "name": "hyperbeam-device",
+      "flag": "--hyperbeam-device",
+      "package": "@skyf0xx/hedgehog-core-hyperbeam-device",
+      "version": "0.x",
+      "repository": "https://github.com/skyf0xx/hedgehog-core-hyperbeam-device",
+      "selects_when": "The description names building a HyperBEAM device: an AO-Core device, a `dev_*.erl` Erlang module a HyperBEAM node serves at `/~name@1.0/key`, a device built or published with the HyperBEAM Forge (`rebar3 device ...`), or a custom device to run on a HyperBEAM node, PermawebOS image (LapEE, AndEE, SEV-SNP TEE) or AO process stack. Concrete signals: HyperBEAM, AO-Core device, `~something@1.0`, Forge, `hb_ao`, an execution device for a process stack, a node that should serve new keys. Not this core: an app or dApp that only calls AO processes or existing devices over HTTP is full-stack-app or pwa-app, and a Lua process on the Lua device is application code on an existing device, not a new device. This is the core most often confused with authored: a HyperBEAM device already has a fixed, verified shape (scaffold, logic, recipes, rehearse per device, then one minimal node release and target configs), so route here whenever the artifact is a HyperBEAM device rather than designing a workspace from scratch."
+    },
+    {
       "name": "authored",
       "package": "@skyf0xx/hedgehog-core-authored",
       "version": "1.x",

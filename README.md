@@ -192,6 +192,24 @@ Bundle
 Join
 ```
 
+### HyperBEAM devices
+
+Erlang devices a HyperBEAM node serves, one per intent, then the node and its deploy targets once per project:
+
+``` text
+Scaffold
+  ↓
+Logic
+  ↓
+Recipes
+  ↓
+Rehearse
+  ↓
+Node
+  ↓
+Targets
+```
+
 ### Copywriting
 
 Copy is drafted and revised against a mechanical gate instead of prompting alone:

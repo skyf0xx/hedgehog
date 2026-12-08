@@ -182,7 +182,8 @@ and `pwa-app` sequence modules split by where the data lives,
 `copywriting` gates prose — articles, essays, and other standalone
 writing included, not just product/marketing copy — against a mechanical
 AI-tell/prose-quality check instead of self-review, `deepseek-harness` fits
-a DSH plugin/tool/hook build, `authored` designs a layer sequence from
+a DSH plugin/tool/hook build, `hyperbeam-device` fits a HyperBEAM device
+build, `authored` designs a layer sequence from
 scratch for something no shipped core fits, and `adopted` brings the
 discipline to an existing codebase without bootstrapping a workspace.
 The `hedgehog` skill carries the full per-core selection criteria;

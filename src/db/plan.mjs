@@ -2,8 +2,8 @@
 // definition into `tasks` + `dependencies` rows. See BUILD_GRAPH.md,
 // "1. Intents become tasks" and "2. Readiness comes from dependencies".
 //
-// Module-axis cores (full-stack-app, pwa-app, deepseek-harness): one task
-// per layer per intent (an intent is a domain module or plugin — see the
+// Module-axis cores (full-stack-app, pwa-app, deepseek-harness, hyperbeam-device): one task
+// per layer per intent (an intent is a domain module, plugin, or device — see the
 // core definition's `{module}` placeholder). landing-page, copywriting, and
 // authored (whether designed from scratch or adopted onto an existing
 // repo): one task per phase/layer, no module axis. All are the same operation — walk a core

@@ -1,0 +1,53 @@
+# Shipped core definition for hyperbeam-device. Module axis: one device per
+# module ({module} = the device's snake_case name, e.g. my_device, whose
+# root module is dev_my_device and whose node name is ~my-device@1.0).
+# Every verify command runs from the workspace root and needs only Docker.
+id: hyperbeam-device
+pattern: vertical-slice
+pluralizes: false
+layers:
+  - id: scaffold
+    scope: ["devices/{module}/**"]
+    scaffold: "node tools/generators/cli.mjs new-device {module}"
+    verify: "bin/hbx -C devices/{module} rebar3 compile"
+    requires: [docker]
+    commit: "feat({module}): scaffold"
+
+  - id: logic
+    depends_on: scaffold
+    scope: ["devices/{module}/src/**", "devices/{module}/test/**"]
+    verify: "bin/hbx -C devices/{module} sh -c 'HB_PORT=0 rebar3 device test && rebar3 device package && rebar3 device verify'"
+    requires: [docker]
+    commit: "feat({module}): logic"
+
+  - id: recipes
+    depends_on: logic
+    scope: ["devices/{module}/recipes/**", "devices/{module}/src/**"]
+    verify: "bin/hbx -C devices/{module} rebar3 compile && bin/hbx escript tools/check-spec.escript {module} && tools/recipes.sh {module}"
+    requires: [docker]
+    commit: "docs({module}): spec and recipes"
+
+  - id: rehearse
+    depends_on: recipes
+    scope: ["devices/{module}/rebar.config"]
+    verify: "tools/rehearse.sh {module}"
+    requires: [docker]
+    commit: "test({module}): pin-load rehearsal"
+
+  - id: node
+    depends_on: rehearse
+    once: true
+    exclusive: true
+    scope: ["node/**"]
+    scaffold: "node tools/generators/cli.mjs node"
+    verify: "tools/node-check.sh"
+    requires: [docker]
+    commit: "feat: node release"
+
+  - id: targets
+    depends_on: node
+    once: true
+    scope: ["targets/**"]
+    verify: "tools/targets-check.sh"
+    requires: [docker]
+    commit: "feat: deploy targets"

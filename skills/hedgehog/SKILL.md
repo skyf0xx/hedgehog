@@ -78,6 +78,12 @@ Run the matching command:
   framework, or otherwise extending an existing DSH installation via its
   plugin/bundle system. `DSH`, `Cordis`, `defineTool`, `ctx.tools.register`,
   or a `cordis.patch.yml` manifest are strong signals.
+- HyperBEAM device: `npx @skyf0xx/hedgehog init --hyperbeam-device`
+  — for building a HyperBEAM device (an AO-Core device, a `dev_*.erl`
+  module a node serves at `/~name@1.0/key`), including its node release and
+  deploy targets. `HyperBEAM`, `AO-Core device`, `~name@1.0`, `hb_ao`, or
+  `rebar3 device` are strong signals. An app that only calls AO processes
+  or existing devices over HTTP is not this core.
 - Existing codebase, CLI, library, browser extension, data pipeline, or
   not yet clear from the conversation: `npx @skyf0xx/hedgehog init` with
   no core flag. `planner`'s Phase 0 decides from there — including routing
