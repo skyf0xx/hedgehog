@@ -59,9 +59,9 @@ of surfacing the actual conflict.
 "Don't ask clarifying questions" is the common case, and on full-stack-app,
 pwa-app, an authored core, or copywriting it has a defined destination
 once the user has chosen it: **compressed intake**
-(`hedgehog-planning-intake`'s Phase 0). On deepseek-harness the same
-choice is the mechanical path `hedgehog-dsh-loop`'s planning intake
-already offers. Surface the conflict first, exactly as above — the short
+(`hedgehog-planning-intake`'s Phase 0). On deepseek-harness and hyperbeam-device the same
+choice is the mechanical path `hedgehog-dsh-loop`'s and
+`hedgehog-hyperbeam-loop`'s planning intake already offer. Surface the conflict first, exactly as above — the short
 path is what the user's answer can select, never what you recommend to
 avoid the conversation. Say what compressed intake costs when you name
 it: one batched round of questions instead of the shelf, a thinner
@@ -242,6 +242,15 @@ one statement of that routing; other files reference it.
   Bootstrap: yes, for the first plugin. New scope (another plugin): that
   same Planning intake section again, which runs once per plugin, then
   straight into the loop — not the Re-entry pass.
+- **`hyperbeam-device`** — first run: `hedgehog-hyperbeam-loop`'s
+  Planning intake section, one intent per device. It asks the user to
+  choose the mechanical path (name, goal, outcome per device) or the BMAD
+  path (`hedgehog-planning-intake`'s Phase 0 in full), then decides how
+  many devices the request needs and each one's pattern with the user,
+  and runs its own `hedgehog intent add`, `hedgehog plan`, and commit.
+  Bootstrap: yes, on the first intake. New scope (another device): that
+  same Planning intake section again, then straight into the loop — not
+  the Re-entry pass.
 - **adopted** — the description is about bringing Hedgehog's discipline
   to a codebase that already exists (Phase 0's outcome 4, detected at
   Workflow step 2). Run `hedgehog core record-adopted` first, on every
@@ -354,7 +363,7 @@ as full-stack-app's Auth/Queue/Mobile trio.
 ## Workflow
 
 Steps 6–8 are yours on full-stack-app, pwa-app, and an authored core. On
-landing-page, copywriting, and deepseek-harness, the intake named under
+landing-page, copywriting, deepseek-harness, and hyperbeam-device, the intake named under
 "Per-core intake" runs its own Confirm & Lock, intent writes,
 `hedgehog plan`, and commit; continue at step 9 once it lands. Adopted
 leaves the workflow at step 2 (see there).
@@ -462,7 +471,10 @@ leaves the workflow at step 2 (see there).
   what's new lives in the new intents it adds, and the commit log carries
   the rest. On deepseek-harness, intake runs once per plugin and may run
   the BMAD path each time; `hedgehog-dsh-loop`'s Planning intake governs
-  what each plugin's run archives.
+  what each plugin's run archives. On hyperbeam-device, intake runs once
+  per request and may produce several device intents;
+  `hedgehog-hyperbeam-loop`'s Planning intake governs what its run
+  archives.
 - Never invent scope. Ambiguous scope means stop and ask — this applies
   equally to a full-stack-app module boundary, a landing-page subject
   statement, and a copywriting brief, whether or not BMAD's docs offered

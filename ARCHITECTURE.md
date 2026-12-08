@@ -23,7 +23,7 @@ Tool grants are defense in depth. The enforcement is `hedgehog verify`, which ch
 
 ## Core resolution
 
-`src/agents/` and `src/skills/` above are shared by every core. Each core's own build agents, skills, and (for `full-stack-app`, `pwa-app`, `landing-page`, `copywriting`, and `deepseek-harness`) pre-built workspace ship in that core's own npm package rather than in this repo.
+`src/agents/` and `src/skills/` above are shared by every core. Each core's own build agents, skills, and (for `full-stack-app`, `pwa-app`, `landing-page`, `copywriting`, `deepseek-harness`, and `hyperbeam-device`) pre-built workspace ship in that core's own npm package rather than in this repo.
 
 `src/registry/cores.json` is the fixed table naming every core: its npm package, the version range `init` resolves, its install flag, its GitHub repository, and the `selects_when` prose `planner` reads aloud in Phase 0 to choose one. `init` resolves the requested core against that table (`src/registry/index.mjs`), then fetches the package with `npm pack` and extracts it (`src/registry/fetch.mjs`), caching the extraction at `~/.hedgehog/cores/<name>/<version>/` so a repeat install on the same version needs no network. The extracted package carries a `hedgehog-core.yaml` manifest at its root (`src/registry/manifest.mjs`) naming which agents, skills, vendored shelves, workspace, and CLAUDE.md section it contributes; the installer writes those into the consuming project alongside the shared agents and skills above. `installed.mjs` records which core and version a project installed, so `update` refreshes that core from the same package rather than re-resolving the registry. A project whose `init` named no core gets its core from `hedgehog core install <name>` (`bootstrap`'s first step, and `hedgehog-adopt`'s through the `core record-adopted` alias): the same fetch and the same planned writes, for every host recorded in `.hedgehog/hosts.json`, with the core's section filled into each host's instructions file (`{{CORE_SECTION}}`, or `src/hosts/claude-md-merge.mjs`'s appended block on a hand-written file) and the core recorded.
 
@@ -31,13 +31,14 @@ Tool grants are defense in depth. The enforcement is `hedgehog verify`, which ch
 
 ### Keeping a shipped core's workspace current
 
-A core that ships a pre-built `workspace/` (`full-stack-app`, `pwa-app`, `landing-page`, `copywriting`, `deepseek-harness`) owns the staleness of its own dependencies the same way it owns everything else about that workspace — this repo has no visibility into any core's dependency tree. Each such core's repo runs its own scheduled dependency-update workflow, shaped to what that workspace actually needs to stay coherent, gated on that workspace's real build/test/lint targets (not a stub), opening a PR for human review rather than merging or publishing on its own:
+A core that ships a pre-built `workspace/` (`full-stack-app`, `pwa-app`, `landing-page`, `copywriting`, `deepseek-harness`, `hyperbeam-device`) owns the staleness of its own dependencies the same way it owns everything else about that workspace — this repo has no visibility into any core's dependency tree. Each such core's repo runs its own scheduled dependency-update workflow, shaped to what that workspace actually needs to stay coherent, gated on that workspace's real build/test/lint targets (not a stub), opening a PR for human review rather than merging or publishing on its own:
 
 - `full-stack-app` runs `nx migrate latest` on a schedule, because Nx requires `nx` and every `@nx/*` plugin to be the exact same version — an ordinary per-package dependency bot would land them one PR at a time and break the workspace on every partial state. That gate also regenerates one throwaway domain module through all seven layer generators and typechecks/builds the result, since a migration can silently break generator output in a way that only surfaces the next time a consuming project scaffolds a module.
 - `pwa-app` runs the same `nx migrate latest` shape for the same coupled-version reason, gated on `typecheck`/`lint`/`test`/`build` plus a throwaway module scaffolded through all three generators (`feature`, `entity`, `integration`) and rebuilt, since a migration can just as easily break generator output here.
 - `landing-page` has no coupled version matrix (Astro, Tailwind, and the rest resolve independently), so its update workflow is an ordinary grouped dependency bump gated on `astro check`, `eslint`, and `astro build`.
 - `copywriting` has no coupled version matrix (the `retext` plugins, `write-good`, and `flesch`/`flesch-kincaid` resolve independently), so it's an ordinary Dependabot grouped minor/patch bump against `workspace/scripts/check-copy`'s own `package.json`, gated on that package's real test suite (`npm test`, confirming the gate still discriminates AI-tell text from clean text) on every pull request via `.github/workflows/check.yml` — not merged unattended.
 - `deepseek-harness` has no coupled version matrix, so its update workflow is an ordinary grouped dependency bump gated on scaffolding a throwaway plugin through `generate:tool` and running `verify-scaffold.mjs` against it.
+- `hyperbeam-device` pins its toolchain in `workspace/hb.pins` (`HB_REF`, `HB_IMAGE_REF`) rather than through a dependency manager: a weekly "Upstream pins" workflow compares those pins against HyperBEAM `edge` and the HyperBEAM commit permaweb/os pins, and fails when either moved. The `hyperbeam-update` skill moves the pins only after re-verifying every layer, so a pin change is a deliberate act, not an automatic bump.
 - `authored` ships no pre-built workspace — its stack is chosen per-project at design time, not pinned in the package — so it has no workspace dependencies to keep current.
 - `adopted` ships no pre-built workspace either — it wraps whatever stack the adopted repo already had — so it too has no workspace dependencies to keep current.
 
@@ -188,6 +189,29 @@ bundle → join`. A `cordis.patch.yml` manifest and `ctx.tools.register`
 calls are the concrete signals `planner` reads to route here instead of
 `authored`; see this core's `selects_when` in `src/registry/cores.json`.
 
+## `hyperbeam-device` core
+
+Package and source: [`skyf0xx/hedgehog-core-hyperbeam-device`](https://github.com/skyf0xx/hedgehog-core-hyperbeam-device).
+
+For building a HyperBEAM device: an Erlang `dev_*.erl` module a HyperBEAM
+node serves at `/~name@1.0/key`.
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Language | Erlang (`dev_*.erl`) | The language HyperBEAM devices are written in. |
+| Host requirement | Docker, beyond Node | The workspace builds and rehearses a device in a container, so no Erlang toolchain is installed on the host. |
+| Toolchain pins | `workspace/hb.pins` | `HB_REF` is the HyperBEAM commit devices build against; `HB_IMAGE_REF` is the commit PermawebOS images run, which `rehearse` loads each device on. |
+| Package manager | none | The workspace has no `pnpm` or `package.json`. |
+
+One intent per device (pattern `vertical-slice`), four layers per device:
+`scaffold → logic → recipes → rehearse`. Two once-per-project layers
+follow: `node` (exclusive) and `targets`. `device-eng` builds every
+layer. `hedgehog-hyperbeam-loop` runs planning intake, which decides how
+many devices the request needs and each one's pattern; intake is
+mechanical or BMAD, asked the same way as on `deepseek-harness`.
+`hyperbeam-device-shapes` and `hyperbeam-deploy-targets` carry the
+reference material; `hyperbeam-update` moves the workspace pins.
+
 ## `authored` core
 
 Package and source: [`skyf0xx/hedgehog-core-authored`](https://github.com/skyf0xx/hedgehog-core-authored).
@@ -236,7 +260,7 @@ whole build) is expressed by the boolean `once`, not by a field called
 | field | source path | reader | default / absent behavior | allowed values | positive / negative example | skill reading | fallback | writer |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `id` | `src/db/core.mjs:224` (parse), `:654` (validate) | `parseCoreYaml`, `validateCore` | **Required.** Absent throws `core definition missing top-level id`. | any non-empty scalar | positive: `id: full-stack-app`. negative: file with no `id:` line throws at `validateCore`. | Not read by name by any skill/agent prose — code-only. | n/a (required) | Both writers emit it as the first line (`hedgehog-core-design` Step 5 example; `hedgehog-adopt` Step 5, "exact format `src/db/core.mjs` parses"). |
-| `pluralizes` | `src/db/core.mjs:233` (parse) | `parseCoreYaml`; consumed by `bin/cli.mjs:1650`/`:1679` (`intent add`'s singular-id advisory) | Optional. Absent → `true`. | `true` / `false` | positive: `pluralizes: false` (deepseek-harness — its tool generator uses the module id verbatim). negative: omitted on every core predating the field; reads as `true`, matching prior behavior. | Not mentioned in `hedgehog-daily`, `tweaker`, or `reviewer` — code-only (`bin/cli.mjs`, out of scope for this audit to edit). Neither writer skill emits it; both leave it at the default. | n/a — absence is itself the documented default, not a gap. | Neither writer names it explicitly; correct by the default (both writers' example cores have generators that pluralize normally). |
+| `pluralizes` | `src/db/core.mjs:233` (parse) | `parseCoreYaml`; consumed by `bin/cli.mjs:1650`/`:1679` (`intent add`'s singular-id advisory) | Optional. Absent → `true`. | `true` / `false` | positive: `pluralizes: false` (deepseek-harness, hyperbeam-device — their generators use the module id verbatim). negative: omitted on every core predating the field; reads as `true`, matching prior behavior. | Not mentioned in `hedgehog-daily`, `tweaker`, or `reviewer` — code-only (`bin/cli.mjs`, out of scope for this audit to edit). Neither writer skill emits it; both leave it at the default. | n/a — absence is itself the documented default, not a gap. | Neither writer names it explicitly; correct by the default (both writers' example cores have generators that pluralize normally). |
 | `pattern` | `src/db/core.mjs:187,240-248` (parse), `:630-647` (dispatch), `checkLayeredPattern`/`checkHexagonalPattern` | `parseCoreYaml`, `checkPatternConformance` | Optional. Absent → `null`, and `checkPatternConformance` skips all checking — identical to a core written before the field existed. | `hexagonal`, `layered`, `vertical-slice`, `none` — a typo throws at **parse** time (`VALID_PATTERNS`), not load-silently-as-unset. | positive: `pattern: vertical-slice` on a core where some layer's scope contains `{module}`. negative: `pattern: hexagonal` on a core whose head layer has a `depends_on` throws (`core.mjs:592`). | Not mentioned in `hedgehog-daily`, `tweaker`, or `reviewer` — none of the three shared consumer skills read or act on `pattern`. Code- and writer-only. | n/a — no shared skill depends on it. | Both writers: `hedgehog-core-design` Step 3/4/5 (derives from the blueprint, re-derives after adaptation, module axis forces `vertical-slice`) and `hedgehog-adopt` Step 1/3 (observes from workspace-manifest evidence only, `none` unless unambiguous, chain wins over declaration on conflict). |
 
 ### Per-layer fields

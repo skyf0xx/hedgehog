@@ -381,7 +381,7 @@ for (const { label, text } of allEntries) {
 //
 //    Every core that ships a static `.core.yaml` fixture belongs in this
 //    list — `full-stack-app`, `landing-page`, `pwa-app`,
-//    `deepseek-harness`, and `copywriting` all pre-build a workspace
+//    `deepseek-harness`, `hyperbeam-device`, and `copywriting` all pre-build a workspace
 //    with a fixed layer sequence, so each has one. `adopted` and
 //    `authored` do not: neither ships a pre-built workspace at all
 //    (ARCHITECTURE.md, "Keeping a shipped core's workspace current") —
@@ -391,7 +391,7 @@ for (const { label, text } of allEntries) {
 //    fix as a fixture; conformance for those two is instead carried by
 //    the writer skills' own worked examples and the "Verify the file
 //    loads" step each one runs against a real generated file. If either
-//    core ever grows a fixed starter workspace the way the other five
+//    core ever grows a fixed starter workspace the way the other six
 //    have, add its `.core.yaml` fixture here in the same change. ───────
 const CORE_YAML_FIXTURES = workspaceCores;
 let coreYamlFixturesLoaded = 0;
