@@ -192,6 +192,38 @@ Bundle
 Join
 ```
 
+### HyperBEAM 设备
+
+面向 HyperBEAM 的 Erlang 设备：
+
+``` text
+Scaffold
+  ↓
+Logic
+  ↓
+Recipes
+  ↓
+Rehearse
+  ↓
+Node
+  ↓
+Targets
+```
+
+### Permaweb 应用
+
+Arweave / Permaweb OS 应用：前端、Lua 进程，或两者兼有：
+
+``` text
+Shell
+  ↓
+Process
+  ↓
+UI
+  ↓
+Ship
+```
+
 ### 文案写作
 
 文案的撰写与修改会经过一道机械化的关卡，而不是仅靠提示词：

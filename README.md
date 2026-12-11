@@ -194,7 +194,7 @@ Join
 
 ### HyperBEAM devices
 
-Erlang devices a HyperBEAM node serves, one per intent, then the node and its deploy targets once per project:
+Erlang devices for HyperBEAM:
 
 ``` text
 Scaffold
@@ -212,7 +212,7 @@ Targets
 
 ### Permaweb apps
 
-Apps that live on Arweave, as a front end, a Lua process, or both: one shell, a process and a UI layer per feature, then one ship check:
+Arweave/ Permaweb OS apps: front end, Lua processes, or both:
 
 ``` text
 Shell
