@@ -13,6 +13,10 @@
 //   agents: [<name>, ...]              agents/<name>.md in the package
 //   skills: [<name>, ...]              skills/<name>/ in the package
 //   vendor_skills: [<name>, ...]       vendor-skills/<name>/ in the package
+//   workspace_managed: [<path>, ...]   paths inside `workspace` the core owns:
+//                                      `update` replaces them in the project,
+//                                      while the rest of the workspace stays
+//                                      the project's
 //
 // The prose the planner reads in Phase 0 to choose a core is not among
 // these keys. Core selection happens before any package is fetched, so
@@ -28,7 +32,7 @@
 
 import { isNewer } from '../hosts/version.mjs';
 
-const LIST_KEYS = new Set(['agents', 'skills', 'vendor_skills']);
+const LIST_KEYS = new Set(['agents', 'skills', 'vendor_skills', 'workspace_managed']);
 const REQUIRED_KEYS = ['name', 'template'];
 
 // The one range form a manifest's `engine` may take: a caret range over a
@@ -124,6 +128,14 @@ export function parseCoreManifest(text, source = 'hedgehog-core.yaml') {
     if (manifest[key] == null) manifest[key] = [];
     else if (!Array.isArray(manifest[key])) {
       throw new Error(`${source}: "${key}" must be a list`);
+    }
+  }
+  if (manifest.workspace_managed.length && !manifest.workspace) {
+    throw new Error(`${source}: "workspace_managed" needs a "workspace" to name paths inside`);
+  }
+  for (const p of manifest.workspace_managed) {
+    if (p.startsWith('/') || p.split('/').includes('..') || p === '.' || p === '') {
+      throw new Error(`${source}: "workspace_managed" entry "${p}" must be a path inside the workspace`);
     }
   }
   // Selection prose belongs to the registry alone. A package carrying its
