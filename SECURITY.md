@@ -37,7 +37,7 @@ consuming project installs. The interesting boundaries:
   is a supply-chain issue.
 - **The core registry and fetcher** (`src/registry/`) — each core
   (`full-stack-app`, `pwa-app`, `landing-page`, `copywriting`,
-  `deepseek-harness`, `hyperbeam-device`, `authored`, and `adopted`) ships as its own npm
+  `deepseek-harness`, `hyperbeam-device`, `permaweb-os-app`, `authored`, and `adopted`) ships as its own npm
   package that `init`
   resolves and fetches; a bug here that lets a core install from an
   unintended source, or that skips validating what it fetched, is the
