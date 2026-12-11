@@ -82,8 +82,14 @@ Run the matching command:
   — for building a HyperBEAM device (an AO-Core device, a `dev_*.erl`
   module a node serves at `/~name@1.0/key`), including its node release and
   deploy targets. `HyperBEAM`, `AO-Core device`, `~name@1.0`, `hb_ao`, or
-  `rebar3 device` are strong signals. An app that only calls AO processes
-  or existing devices over HTTP is not this core.
+  `rebar3 device` are strong signals. An app or a Lua process is not this
+  core.
+- Permaweb app: `npx @skyf0xx/hedgehog init --permaweb-os-app` — for an
+  app that lives on Arweave: a static front end, a Lua process
+  (`lua@5.3a`) as its back end, or both. `permaweb`, `Arweave`,
+  `arweave.net`, `AO process`, `Lua process`, or deploying to Arweave are
+  strong signals. An app hosted on a regular server that only calls AO
+  processes is not this core.
 - Existing codebase, CLI, library, browser extension, data pipeline, or
   not yet clear from the conversation: `npx @skyf0xx/hedgehog init` with
   no core flag. `planner`'s Phase 0 decides from there — including routing

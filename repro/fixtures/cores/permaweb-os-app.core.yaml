@@ -1,0 +1,50 @@
+# Shipped core definition for permaweb-os-app. Module axis: one feature per
+# module ({module} = the feature's snake_case name in app.json). The app's
+# shape (frontend, backend or full, in app.json) decides which halves exist:
+# a layer for a half the app doesn't have passes as "n/a".
+# Every verify command runs from the project root and needs only Node.
+id: permaweb-os-app
+pattern: vertical-slice
+pluralizes: false
+layers:
+  - id: shell
+    once: true
+    scope: ["astro.config.mjs", "process/app.lua", "process/test/app.test.js", "src/layouts/**", "src/pages/index.astro", "src/pages/404.astro", "src/styles/**", "src/lib/**", "src/components/**", "public/**", "og/**"]
+    scaffold: "node tools/pw.mjs new-app"
+    verify: "node tools/pw.mjs check shell"
+    commit: "feat: app shell"
+
+  - id: process
+    depends_on: shell
+    scope: ["process/features/{module}.lua", "process/test/{module}.test.js"]
+    scaffold: "node tools/pw.mjs new-feature {module} --process"
+    verify: "node tools/pw.mjs check process {module}"
+    commit: "feat({module}): process"
+
+  - id: ui
+    depends_on: process
+    scope: ["src/features/{module}/**", "src/pages/{module}.astro"]
+    scaffold: "node tools/pw.mjs new-feature {module} --ui"
+    verify: "node tools/pw.mjs check ui {module}"
+    commit: "feat({module}): ui"
+
+  - id: ship
+    depends_on: ui
+    once: true
+    exclusive: true
+    scope: ["process/**", "src/**", "public/**", "og/**", "astro.config.mjs"]
+    scaffold: "node tools/pw.mjs link-features"
+    verify: "node tools/pw.mjs check ship"
+    commit: "chore: ship check"
+
+layer_shape_note: "Commands: skills/permaweb-process (process layer), skills/permaweb-frontend (shell, ui). Deploy is never a layer: the user asks for it (skills/permaweb-deploy)."
+
+scope_hints:
+  - match: ["tools/**", "core.yaml", "package.json", "pnpm-lock.yaml", "vitest.config.mjs"]
+    hint: "workspace tooling ships with the core; a needed change is a Hedgehog issue (hedgehog-permaweb-loop, Filing issues as you build), not an edit here"
+  - match: ["app.json"]
+    hint: "app.json is written at intake (pw app, pw feature add) and committed as chore(planning); a change to the shape or the features is a re-plan, never a layer edit"
+  - match: ["deploy.json"]
+    hint: "deploy.json is written by node tools/pw.mjs deploy, committed after a deploy, never edited in a layer"
+  - match: ["src/pages/*.astro"]
+    hint: "a feature's page is src/pages/<feature>.astro in its ui layer; links from index.astro are added in ship by its scaffold (pw link-features)"
