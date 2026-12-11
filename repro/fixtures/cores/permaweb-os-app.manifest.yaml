@@ -1,0 +1,7 @@
+name: permaweb-os-app
+flag: --permaweb-os-app
+engine: "^6.8.0"
+workspace: workspace/
+template: CLAUDE.core.md
+agents: [permaweb-eng]
+skills: [hedgehog-permaweb-loop, hedgehog-bootstrap-permaweb-os-app-core, permaweb-process, permaweb-frontend, permaweb-deploy, permaweb-update]

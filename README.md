@@ -210,6 +210,20 @@ Node
 Targets
 ```
 
+### Permaweb apps
+
+Apps that live on Arweave, as a front end, a Lua process, or both: one shell, a process and a UI layer per feature, then one ship check:
+
+``` text
+Shell
+  ↓
+Process
+  ↓
+UI
+  ↓
+Ship
+```
+
 ### Copywriting
 
 Copy is drafted and revised against a mechanical gate instead of prompting alone:
