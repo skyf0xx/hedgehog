@@ -19,9 +19,10 @@ Phase 0 and Phase 1 below are the **first run** — a project whose build
 graph holds no intents yet. The shelf runs once per project: new scope
 later goes where `planner`'s "Per-core intake" sends it (the **Re-entry
 pass** at the end of this file, on the cores it covers), never through
-the shelf again. deepseek-harness and hyperbeam-device are the exception: their intake
-can run the shelf once per plugin or per request, and `hedgehog-dsh-loop`'s
-and `hedgehog-hyperbeam-loop`'s Planning intake govern each run's archive.
+the shelf again. deepseek-harness, hyperbeam-device and permaweb-os-app are the
+exception: their intake can run the shelf once per plugin or per request, and
+`hedgehog-dsh-loop`'s, `hedgehog-hyperbeam-loop`'s and `hedgehog-permaweb-loop`'s
+Planning intake govern each run's archive.
 
 Run Phase 0 in the session already talking to the user, never as a
 detached subagent — every skill below can drop into Facilitator or
@@ -190,7 +191,8 @@ booleans were answered directly versus triggered by the brief. That
 manifest is the single record of how this project was planned: **the
 archive exists after intake whichever mode ran**, so an absent
 `.hedgehog/BMAD/` means intake never ran (or ran on a path with no
-archive: deepseek-harness's or hyperbeam-device's mechanical path, adopted), not that a
+archive: deepseek-harness's, hyperbeam-device's or permaweb-os-app's mechanical
+path, adopted), not that a
 compressed path was taken.
 
 ### Who reads the archive

@@ -319,7 +319,7 @@ export function parseCoreYaml(text) {
     // Whether this core's own generator takes a module id plural — a
     // fixed, known fact about that generator, not a per-project unknown.
     // Absent means true; a core whose generator never pluralizes
-    // (deepseek-harness's tool generator and hyperbeam-device's device generator use the id verbatim) declares
+    // (deepseek-harness's tool generator, hyperbeam-device's device generator and permaweb-os-app's feature generator use the id verbatim) declares
     // `pluralizes: false` once and the singular-id advisory stops firing
     // on it.
     if (key === 'pluralizes') core.pluralizes = parseScalar(value) === 'true';

@@ -9,7 +9,7 @@ independently.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for how the engine resolves and
 installs a core, and its per-core tables for what `full-stack-app`,
-`pwa-app`, `landing-page`, `copywriting`, `deepseek-harness`, `hyperbeam-device`, `authored`, and `adopted` each chose and why.
+`pwa-app`, `landing-page`, `copywriting`, `deepseek-harness`, `hyperbeam-device`, `permaweb-os-app`, `authored`, and `adopted` each chose and why.
 
 This doc is the package contract a new core must satisfy, plus the edits
 in this repo that make it installable.
@@ -212,7 +212,7 @@ review rather than merge or publish on its own.
 
 See "Keeping a shipped core's workspace current" in
 [ARCHITECTURE.md](ARCHITECTURE.md) for the existing examples
-(`full-stack-app`, `pwa-app`, `landing-page`, `copywriting`, `deepseek-harness`, `hyperbeam-device`) and why each is shaped the
+(`full-stack-app`, `pwa-app`, `landing-page`, `copywriting`, `deepseek-harness`, `hyperbeam-device`, `permaweb-os-app`) and why each is shaped the
 way it is.
 
 ## Splitting a large skill
