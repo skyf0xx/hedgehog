@@ -5,3 +5,4 @@ workspace: workspace/
 template: CLAUDE.core.md
 agents: [permaweb-eng]
 skills: [hedgehog-permaweb-loop, hedgehog-bootstrap-permaweb-os-app-core, permaweb-process, permaweb-frontend, permaweb-deploy, permaweb-update]
+workspace_managed: [tools, core.yaml]

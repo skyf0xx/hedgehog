@@ -356,6 +356,22 @@ function corePayload(core, h, { hostOnly = false } = {}) {
   ];
 }
 
+// The parts of a core's workspace the core owns rather than the project
+// (`workspace_managed` in its manifest, e.g. its tools and core.yaml).
+// `update` replaces these so a core release reaches projects already built
+// on it; the rest of the workspace became the project's at install.
+async function managedWorkspace(core) {
+  if (!core?.manifest.workspace) return [];
+  const entries = [];
+  for (const p of core.manifest.workspace_managed ?? []) {
+    const from = join(core.manifest.workspace, p);
+    const st = await stat(join(core.root, from)).catch(() => null);
+    if (!st) continue;
+    entries.push({ type: st.isDirectory() ? 'dir' : 'file', root: core.root, from, to: p });
+  }
+  return entries;
+}
+
 // The subset of plan() that's the discipline's payload rather than
 // project-specific or write-once content: `update` re-copies exactly
 // this, always overwriting, since a consuming project's installed agents
@@ -370,7 +386,9 @@ function corePayload(core, h, { hostOnly = false } = {}) {
 // steps, and vendored shelves are re-vendored only deliberately (a manual
 // re-vendor, per each shelf's ATTRIBUTION.md) — none of those belong in
 // an update, so a core's `workspace` and `vendor_skills` are left alone
-// here while its agents and skills are refreshed.
+// here while its agents and skills are refreshed. The one exception is the
+// part of the workspace the core declares it owns (`managedWorkspace`),
+// which `update` replaces once, outside this per-host plan.
 // The bootstrap file is excluded here on purpose: `hedgehog shed` (and
 // writePlannedFile's own self-heal) is the only thing allowed to remove
 // content from it, and an update pass that also touched it would race
@@ -1218,6 +1236,21 @@ async function update({ hosts }) {
     }
   }
 
+  // Host-independent, so once rather than per host. Same full replace as
+  // the payload directories: a tool removed upstream must not linger.
+  const managed = await managedWorkspace(core);
+  for (const entry of managed) {
+    if (entry.type === 'dir') await rm(join(DEST_ROOT, entry.to), { recursive: true, force: true });
+  }
+  for (const entry of managed) {
+    for (const f of await plannedFiles(entry)) {
+      await writePlannedFile(f);
+      written++;
+      console.log(`  ${green('update')}  ${relative(DEST_ROOT, f.dest)}`);
+    }
+  }
+  if (core?.version) await recordCore(DEST_ROOT, { name: core.manifest.name, version: core.version });
+
   const gitignore = await ensureGitignore();
   if (gitignore.added.length) {
     written++;
@@ -1248,13 +1281,14 @@ async function update({ hosts }) {
       }),
     ),
   ];
-  console.log(`  1. ${bold(`git diff ${reviewDirs.join(' ')}`)} to review what changed`);
+  const managedPaths = managed.map((e) => (e.type === 'dir' ? `${e.to}/` : e.to));
+  console.log(`  1. ${bold(`git diff ${[...reviewDirs, ...managedPaths].join(' ')}`)} to review what changed`);
   console.log(`  2. ${bold('git add -A && git commit -m "chore: update hedgehog"')}\n`);
   const bootstraps = [...new Set(targets.map((h) => HOSTS[h].bootstrapFile))].join(', ');
   console.log(
     dim(
-      `${bootstraps}, the build graph, the core workspace, and the\n` +
-        'vendored shelves are untouched — those carry project-specific or\n' +
+      `${bootstraps}, the build graph, the core workspace${managed.length ? ` (apart from ${managedPaths.join(', ')}, which the core owns)` : ''},\n` +
+        'and the vendored shelves are untouched — those carry project-specific or\n' +
         'write-once content.',
     ),
   );

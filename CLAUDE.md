@@ -84,12 +84,13 @@ names them; `init` fetches the one a project asks for.
   resolves it by name
   or flag. `manifest.mjs` owns the shape of the `hedgehog-core.yaml` every
   core package carries at its root — which agents, skills, vendored
-  shelves, workspace, and CLAUDE.md section that core contributes.
+  shelves, workspace, and CLAUDE.md section that core contributes, and
+  which workspace paths the core keeps owning (`workspace_managed`).
   `fetch.mjs` resolves a core package with `npm pack`, extracts it, and
   caches the extraction at `~/.hedgehog/cores/<name>/<version>/` so a
   repeat install needs no network; `installed.mjs` records which core a
-  project installed, so `update` refreshes that core's agents and skills
-  from the same package.
+  project installed, so `update` refreshes that core's agents and skills,
+  and its `workspace_managed` paths, from the same package.
 - `vendor-skills/BMAD/` — BMAD-METHOD (`bmad-code-org/BMAD-METHOD`,
   MIT-licensed), vendored in full: the planning shelf
   `hedgehog-planning-intake` runs. See `vendor-skills/BMAD/ATTRIBUTION.md`

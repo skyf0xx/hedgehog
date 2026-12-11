@@ -45,6 +45,16 @@ At the package root:
     (`CLAUDE.core.md`).
   - `workspace` — path to the scaffold (e.g. `workspace/`). Omitted by a
     core that scaffolds nothing (`authored`, `adopted`).
+  - `workspace_managed` — optional list of paths inside `workspace` that
+    the core owns rather than the project (e.g. `[tools, core.yaml]`):
+    its generators, checks, and fixed layer sequence. `update` replaces
+    each one in the project with the newest core release's copy (a
+    directory is cleared first, so a removed file doesn't linger), so a
+    fix to them reaches projects already built on the core. Everything
+    else in the workspace becomes the project's at install and `update`
+    never touches it. Name only paths a project's own build never edits;
+    a change to them that needs a new dependency also needs the
+    project's `package.json` changed by hand, so say so in the release.
 
   `init --core <name>` lands these pieces at install time. A project whose
   `init` named no core gets them from `hedgehog core install <name>`,
