@@ -1,6 +1,6 @@
 {
   "name": "hedgehog",
-  "version": "6.10.0",
+  "version": "6.11.0",
   "description": "Hedgehog build discipline: ordered, tested, verified build steps.",
   "contextFileName": "GEMINI.md"
 }
