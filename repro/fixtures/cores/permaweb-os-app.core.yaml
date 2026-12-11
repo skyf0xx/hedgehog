@@ -47,4 +47,4 @@ scope_hints:
   - match: ["deploy.json"]
     hint: "deploy.json is written by node tools/pw.mjs deploy, committed after a deploy, never edited in a layer"
   - match: ["src/pages/*.astro"]
-    hint: "a feature's page is src/pages/<feature>.astro in its ui layer; links from index.astro are added in ship by its scaffold (pw link-features)"
+    hint: "a feature's page is src/pages/<feature>.astro in its ui layer; links from index.astro are added in ship by its scaffold (pw link-features). A feature marked index: true in app.json is src/features/<feature>/Index.astro, which index.astro renders on its own: never edit index.astro in a ui layer"
