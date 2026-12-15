@@ -1,47 +1,91 @@
 ---
 name: code-comment-discipline
-description: Apply whenever writing or editing source code in any core's build agent (backend-eng, ui-builder, or equivalent). Governs when a comment belongs at all and what it may say. Default is no comment; a comment is only for the non-obvious. Never restates what the code does, never narrates the task, fix, or conversation that produced it.
+description: Apply whenever writing or editing source code in any core's build agent (backend-eng, ui-builder, or equivalent). Governs whether a comment belongs, what it may say, and how it is worded. Default is no comment; a comment covers the non-obvious. Starts with the purpose, then the mechanism in execution order. States the current behavior and its reason; the code, the task, and the conversation behind the change stay out.
 ---
 
 # Code Comment Discipline
 
-Well-named identifiers and clear structure explain what code does. A
-comment earns its place only when it explains something the code cannot:
-a hidden constraint, a non-obvious invariant, a workaround for a specific
-external bug, or behavior that would surprise a reader.
+Identifiers and structure explain what code does. A comment covers what
+they leave out. Before writing one, try renaming a variable or function.
 
-## Default: no comment
+## When a comment belongs
 
-Most lines, functions, and blocks need zero comments. Before writing one,
-check whether the same clarity is reachable by renaming a variable or
-function instead — prefer that over a comment every time.
+- An outside constraint the call site hides: an undocumented API
+  limit, a browser quirk, a platform requirement.
+- An invariant that types and names leave implicit ("callers hold the lock").
+- A workaround for a specific dependency bug, with enough detail to show
+  when it can go.
+- Behavior that looks like a mistake and is intentional.
 
-## When a comment is allowed
+## Structure
 
-Only for the non-obvious:
+1. **Purpose.** One present-tense sentence with the code as subject:
+   "Validates the transaction before signing."
+2. **Mechanism, in execution order.** Each condition (version, branch,
+   mode) gets its own sentence. Name the flag, API, or check in
+   backticks, then its effect.
+3. **Rationale next to its mechanism.** The reason for a check goes in the
+   sentence that describes it.
+4. **Lifetime or scope**, when it matters: when the behavior starts and
+   ends.
 
-- A constraint imposed from outside the code (an API's undocumented
-  limit, a browser quirk, a platform requirement) that isn't visible at
-  the call site.
-- An invariant the code relies on that isn't implied by types or names
-  (e.g. "callers must hold the lock before this runs").
-- A deliberate workaround for a specific bug in a dependency, with enough
-  detail to know when it's safe to remove.
-- Behavior that looks like a mistake but is intentional.
+## Length
 
-## What a comment must never say
+A comment is as short as it can be while keeping the constraint. One line
+fits most. A second sentence covers each extra condition, and a comment
+passes three to four lines only for several distinct conditions. Every
+sentence carries a fact the reader needs.
 
-- What the code does — that's the identifier's job, not the comment's.
-- Why *this* task needed the change, who asked for it, or which ticket,
-  issue, or conversation prompted it.
-- History: "used to be X," "changed from Y," "removed Z," "previously,"
-  "now we," or any other before/after narration. A comment states the
-  current state and its non-obvious reason only, never how it got there.
-- A restatement of the function/variable name in prose ("increments the
-  counter" above `counter++`).
+## Wording
 
-## Applying to existing comments
+- Use precise verbs: validates, rejects, persists, restores, resolves,
+  dispatches, filters, verifies, expires, releases. "Handles" and "deals
+  with" become the specific operation.
+- Write in the present tense throughout.
+- Use positive language: name the behavior that happens. "Android rejects
+  the gesture" replaces "the tap does nothing"; "returns early" replaces
+  "does nothing"; "the balance is hidden" replaces "shows no balance";
+  "returns an empty list" replaces "returns no results"; "the key stays
+  on the device" replaces "the key is never exposed". A negative stays
+  when it states a constraint or security guarantee ("the token never
+  reaches the log"). "Not X, but Y" becomes the statement of Y.
+- Omit obvious consequences. "Android drops gestures that start beneath
+  another window" replaces "...starts beneath another window, so Android
+  drops it." State a cause when a reader would not infer it.
+- Open with the behavior. Drop "This allows", "This makes sure", "It is
+  worth noting", "In order to", and closing summaries such as "This
+  ensures robust security". `pr-writing` lists further filler.
+- Use plain words ("use", "before", "when") and keep established technical
+  terms.
+- Keep one explanation in one sentence. Rework chains of "which" clauses
+  and consecutive sentences with the same subject.
+- Include the conditions, edge cases, error behavior, and version
+  differences that apply, and claim only what the code does.
 
-When editing a file that already has comments violating these rules,
-remove or rewrite them as part of the same change rather than leaving
-them in place — don't let a nearby edit normalize the pattern.
+Examples:
+
+```java
+// Callers hold `lock`; `flush` reads `pending` without synchronizing.
+```
+
+```java
+/**
+ * Drops touches that start beneath another app's window and reports
+ * `touchBlocked`, protecting the displayed amount from overlay spoofing.
+ * Android 10 and 11 also drop touches while a window partly covers the
+ * sheet (`FLAG_WINDOW_IS_PARTIALLY_OBSCURED`). Active only while the
+ * sheet is open.
+ */
+```
+
+## Excluded from every comment
+
+- The task, ticket, request, or conversation behind the change.
+- History: "used to be", "changed from", "removed", "previously", "now we".
+  A comment states the current state and its reason.
+- Prose that repeats an identifier ("increments the counter" above
+  `counter++`).
+
+## Existing comments
+
+Rewrite or delete a comment that breaks these rules when editing nearby.
