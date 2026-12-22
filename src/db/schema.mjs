@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS intents (
   priority    INTEGER NOT NULL DEFAULT 100,
   status      TEXT NOT NULL DEFAULT 'proposed'
               CHECK (status IN ('proposed','planned','active','complete')),
-  created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+  retired_at     TEXT,
+  retired_reason TEXT
 );
 
 CREATE TABLE IF NOT EXISTS requirements (
@@ -169,7 +171,7 @@ function ensureTaskColumns(db) {
 // hand-set past what MIGRATIONS actually covers, since runMigrations
 // trusts this number to mean "every migration through this version has
 // run."
-export const CURRENT_SCHEMA_VERSION = 4;
+export const CURRENT_SCHEMA_VERSION = 5;
 
 // Forward migrations, applied in order to bring a graph's user_version up
 // to CURRENT_SCHEMA_VERSION. Unlike the CREATE TABLE IF NOT EXISTS /
@@ -223,6 +225,18 @@ const MIGRATIONS = [
       if (!existing.has('resolved_at')) db.exec('ALTER TABLE friction ADD COLUMN resolved_at TEXT');
       if (!existing.has('resolved_reason')) {
         db.exec('ALTER TABLE friction ADD COLUMN resolved_reason TEXT');
+      }
+    },
+  },
+  {
+    version: 5,
+    // A NULL `retired_at` reads as "not retired", so an existing graph's
+    // intents stay live the moment these columns exist.
+    migrate: (db) => {
+      const existing = new Set(db.prepare('PRAGMA table_info(intents)').all().map((row) => row.name));
+      if (!existing.has('retired_at')) db.exec('ALTER TABLE intents ADD COLUMN retired_at TEXT');
+      if (!existing.has('retired_reason')) {
+        db.exec('ALTER TABLE intents ADD COLUMN retired_reason TEXT');
       }
     },
   },

@@ -100,6 +100,12 @@ import {
   loadAbandoned,
   ABANDONED_DIR,
 } from '../src/db/worktree.mjs';
+import {
+  RETIRED_DIR,
+  writeRetiredFile,
+  retireRefusal,
+  applyRetirement,
+} from '../src/db/retire.mjs';
 import { loadOverrides, addOverride, orphanedOverrides, OVERRIDES_DIR } from '../src/db/overrides.mjs';
 import {
   gatherEvidence,
@@ -802,6 +808,12 @@ ${flagLines}
                                                    worktree and branch — the id stays taken; to change
                                                    an abandoned intent, edit its .hedgehog/intents/<id>.json
                                                    by hand and run 'hedgehog plan', not 'intent add' again
+  npx @skyf0xx/hedgehog retire <intent-id> --reason "<why>"
+                                                   retire a finished intent whose work was dropped on
+                                                   purpose: records why under .hedgehog/retired/, keeps
+                                                   its history, and leaves it out of status, ready, next,
+                                                   and reconcile; refuses an intent with unfinished
+                                                   tasks (use 'abandon' for those)
   npx @skyf0xx/hedgehog intent add [flags]        add an intent: --id, --goal, --outcome (required),
                                                    --priority <n> (default 100), repeatable --rule,
                                                    --constraint, --acceptance, --depends-on <intent-id>
@@ -1778,6 +1790,20 @@ async function dbRebuildCommand() {
       `${yellow(bold('Abandonments not replayed.'))} ${result.orphanedAbandonments.join(', ')} —\n` +
         `either no intent with this id exists in the rebuilt graph, or it is already\n` +
         `complete (merged since), so each does nothing.\n`,
+    );
+  }
+  if (result.retirementsReplayed?.length > 0) {
+    console.log(
+      `${dim(`${result.retirementsReplayed.length} intent(s) replayed from ${RETIRED_DIR}/ — retired, excluded from the work lists:`)}\n` +
+        result.retirementsReplayed.map(({ intentId, reason }) => `  ${intentId}   ${dim(reason)}`).join('\n') +
+        '\n',
+    );
+  }
+  if (result.orphanedRetirements?.length > 0) {
+    console.log(
+      `${yellow(bold('Retirements not replayed.'))} ${result.orphanedRetirements.join(', ')} —\n` +
+        `either no intent with this id exists in the rebuilt graph, or it is not complete\n` +
+        `there, so each does nothing.\n`,
     );
   }
   warnOrphanedNotes(result);
@@ -4273,6 +4299,17 @@ async function mergeCommand(args) {
         `  complete (merged since), so each does nothing.`,
     );
   }
+  if (result.retirementsReplayed?.length > 0) {
+    console.log(
+      `  ${dim(`${result.retirementsReplayed.length} intent(s) replayed from ${RETIRED_DIR}/ — retired, excluded from the work lists`)}`,
+    );
+  }
+  if (result.orphanedRetirements?.length > 0) {
+    console.log(
+      `  ${yellow(bold('Retirements not replayed.'))} ${result.orphanedRetirements.join(', ')} —\n` +
+        `  no such intent in the rebuilt graph, or it is not complete there.`,
+    );
+  }
   warnOrphanedNotes(result);
   warnRebuildDrift(result, corePath);
 
@@ -4436,6 +4473,64 @@ async function abandonCommand(args) {
       `${dim(`${bold(id)} still exists in the build graph at 'planned' — do not run \`hedgehog intent add\` for`)}\n` +
       `${dim(`this id again (it will fail: the id is already taken). To change the intent, edit`)}\n` +
       `${dim(`${intentFilePath(id)} by hand and run \`hedgehog plan\` to recompile it.`)}\n`,
+  );
+}
+
+// `hedgehog retire <intent-id> --reason "<why>"` — retires a finished
+// intent (src/db/retire.mjs): every task complete, the work later dropped
+// on purpose. Writes the committed record first, then marks the intent in
+// the graph. An intent with unfinished tasks goes through `abandon`.
+async function retireCommand(args) {
+  const intentId = args[0];
+  const reasonIdx = args.indexOf('--reason');
+  const reason = reasonIdx !== -1 ? args[reasonIdx + 1] : undefined;
+
+  if (!intentId || intentId.startsWith('--') || !reason || reason.startsWith('--')) {
+    console.error(`${red('Usage:')} hedgehog retire <intent-id> --reason "<why>"\n`);
+    process.exitCode = 1;
+    return;
+  }
+
+  await ensureDb();
+  if (!(await exists(DB_PATH))) {
+    console.error(`${red('No build graph found.')} Run ${bold('hedgehog db init')} first.\n`);
+    process.exitCode = 1;
+    return;
+  }
+
+  printDbTarget();
+  const db = openDb();
+  try {
+    const refusal = retireRefusal(db, intentId);
+    if (refusal) {
+      const hint =
+        refusal.kind === 'unfinished'
+          ? ` An intent that never finished goes through \`hedgehog abandon ${intentId} --reason "<why>"\`.`
+          : '';
+      console.error(`${red('Cannot retire')} ${bold(intentId)}${red(':')} ${refusal.message}.${hint}\n`);
+      process.exitCode = 1;
+      return;
+    }
+
+    const record = { intent: intentId, reason, retired_at: new Date().toISOString() };
+    let path;
+    try {
+      path = await writeRetiredFile(record);
+    } catch (err) {
+      console.error(`${red('Failed to record retirement:')} ${err.message}\n`);
+      process.exitCode = 1;
+      return;
+    }
+    applyRetirement(db, record);
+    console.log(`  ${green('recorded')}  ${path}`);
+  } finally {
+    db.close();
+  }
+
+  console.log(
+    `\n${bold('Retired.')} ${dim(`${intentId} keeps its history and leaves status, ready, next, and reconcile. Commit ${RETIRED_DIR}/${intentId.toLowerCase()}.json —`)}\n` +
+      `${dim('the build graph is derived and gitignored, and an uncommitted retirement')}\n` +
+      `${dim('is reverted by the next `hedgehog db rebuild`.')}\n`,
   );
 }
 
@@ -5032,6 +5127,11 @@ async function main() {
 
   if (cmd === 'merge') {
     await mergeCommand(args.slice(1));
+    return;
+  }
+
+  if (cmd === 'retire') {
+    await retireCommand(args.slice(1));
     return;
   }
 

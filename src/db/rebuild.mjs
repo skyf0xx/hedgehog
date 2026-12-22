@@ -51,6 +51,7 @@ import {
 } from './friction.mjs';
 import { loadNoopRecords, orphanedNoopRecords, NOOP_DIR } from './noop.mjs';
 import { loadReopenedIds, REOPENED_DIR } from './reopened.mjs';
+import { loadRetired, replayRetirements, RETIRED_DIR } from './retire.mjs';
 import { loadFastpaths, orphanedFastpathTasks, fastpathNote, FASTPATH_DIR } from './fastpath.mjs';
 import {
   loadAbandoned,
@@ -599,6 +600,7 @@ export async function rebuildDb(
     reopenedDir = REOPENED_DIR,
     fastpathDir = FASTPATH_DIR,
     abandonedDir = ABANDONED_DIR,
+    retiredDir = RETIRED_DIR,
     // `hedgehog merge <id>`'s own rebuild call (bin/cli.mjs#mergeCommand):
     // at the point it calls rebuildDb, `git merge --no-ff` has already
     // landed the merged intent's sources onto trunk, but its worktree
@@ -633,6 +635,7 @@ export async function rebuildDb(
   const reopenedIds = await loadReopenedIds(reopenedDir);
   const fastpaths = await loadFastpaths(fastpathDir);
   const abandonments = await loadAbandoned(abandonedDir);
+  const retirements = await loadRetired(retiredDir);
 
   // Mirrors bin/cli.mjs#planCommand's own exclusion set: an intent still
   // holding an open, unmerged, unabandoned `hedgehog/*` worktree has its
@@ -723,6 +726,13 @@ export async function rebuildDb(
     abandonments,
   );
 
+  // After markCompletedIntents: a retirement applies only to an intent the
+  // rebuild itself found complete.
+  const { replayed: retirementsReplayed, orphaned: orphanedRetirements } = replayRetirements(
+    db,
+    retirements,
+  );
+
   const drift = detectDrift(db, core, { overrides });
 
   return {
@@ -739,6 +749,8 @@ export async function rebuildDb(
     orphanedNotes,
     abandonmentsReplayed,
     orphanedAbandonments,
+    retirementsReplayed,
+    orphanedRetirements,
     drift,
   };
 }

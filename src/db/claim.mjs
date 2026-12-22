@@ -25,6 +25,7 @@ import { conflicts } from './conflict.mjs';
 import { incompleteDependencies } from './next.mjs';
 import { buildCrossBranchIndex, commitMessageExistsAnywhere } from './crossBranch.mjs';
 import { git } from './git.mjs';
+import { NOT_RETIRED_SQL } from './retire.mjs';
 
 // ── Claim-time working-tree snapshot ──────────────────────────────────
 //
@@ -154,6 +155,7 @@ const CLAIMABLE_TASKS_SQL = `
   SELECT t.* FROM tasks t
   WHERE t.status IN ('planned', 'ready')
     AND t.lease_owner IS NULL
+    AND t.${NOT_RETIRED_SQL}
     AND NOT EXISTS (
       SELECT 1 FROM dependencies d
       JOIN tasks dep ON dep.id = d.depends_on_task_id
@@ -200,6 +202,7 @@ function crossBranchClaimableCandidates(db, index) {
       `SELECT t.* FROM tasks t
        WHERE t.status IN ('planned', 'ready')
          AND t.lease_owner IS NULL
+         AND t.${NOT_RETIRED_SQL}
          AND EXISTS (
            SELECT 1 FROM dependencies d
            JOIN tasks dep ON dep.id = d.depends_on_task_id
