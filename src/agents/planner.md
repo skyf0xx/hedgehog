@@ -197,6 +197,12 @@ Each entry names the first-run intake, whether `bootstrap` follows, and
 where **new scope** goes once the graph holds intents. This list is the
 one statement of that routing; other files reference it.
 
+On a module-axis core, work that stays inside an existing module's layer
+scopes is not new scope: it is an intent added with `hedgehog intent add
+--extends <module>`, which compiles against that module's scope globs and
+runs through the core's loop with no new intake. `hedgehog-daily` routes
+such a request there.
+
 - **`full-stack-app`** — first run: `hedgehog-planning-intake` in full
   (Phase 0, then Phase 1 mining `04-prd.md` into intents plus "The
   Add-ons decision" below), with this file's Workflow steps 6–8.
@@ -242,7 +248,8 @@ one statement of that routing; other files reference it.
   commit. The judgment is which plugin, named directly with the user.
   Bootstrap: yes, for the first plugin. New scope (another plugin): that
   same Planning intake section again, which runs once per plugin, then
-  straight into the loop — not the Re-entry pass.
+  straight into the loop — not the Re-entry pass. Extending an existing
+  plugin: `hedgehog intent add --extends <plugin>`.
 - **`hyperbeam-device`** — first run: `hedgehog-hyperbeam-loop`'s
   Planning intake section, one intent per device. It asks the user to
   choose the mechanical path (name, goal, outcome per device) or the BMAD
@@ -251,7 +258,8 @@ one statement of that routing; other files reference it.
   and runs its own `hedgehog intent add`, `hedgehog plan`, and commit.
   Bootstrap: yes, on the first intake. New scope (another device): that
   same Planning intake section again, then straight into the loop — not
-  the Re-entry pass.
+  the Re-entry pass. Extending an existing device: `hedgehog intent add
+  --extends <device>`.
 - **`permaweb-os-app`** — first run: `hedgehog-permaweb-loop`'s
   Planning intake section, one intent per feature. It asks the user to
   choose the mechanical path or the BMAD path (`hedgehog-planning-intake`'s
@@ -260,7 +268,9 @@ one statement of that routing; other files reference it.
   feature's kind with the user, and runs its own `hedgehog intent add`,
   `hedgehog plan`, and commit. Bootstrap: yes, on the first intake. New
   scope (another feature): that same Planning intake section again, then
-  straight into the loop — not the Re-entry pass.
+  straight into the loop — not the Re-entry pass. Extending a built
+  feature (new behavior in its existing files): `hedgehog intent add
+  --extends <feature>`, then the loop, with no intake.
 - **adopted** — the description is about bringing Hedgehog's discipline
   to a codebase that already exists (Phase 0's outcome 4, detected at
   Workflow step 2). Run `hedgehog core record-adopted` first, on every
