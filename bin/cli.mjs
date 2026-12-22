@@ -816,7 +816,9 @@ ${flagLines}
                                                    tasks (use 'abandon' for those)
   npx @skyf0xx/hedgehog intent add [flags]        add an intent: --id, --goal, --outcome (required),
                                                    --priority <n> (default 100), repeatable --rule,
-                                                   --constraint, --acceptance, --depends-on <intent-id>
+                                                   --constraint, --acceptance, --depends-on <intent-id>,
+                                                   --extends <module> (compile this intent's tasks against an
+                                                   existing module's scope; the module must have an intent)
   npx @skyf0xx/hedgehog intent add --file <path>  add an intent from a JSON file — fails on an id already
                                                    in the build graph, including one reset by 'hedgehog
                                                    abandon' (still 'planned', not removed); see 'abandon' above
@@ -2242,6 +2244,11 @@ async function parseIntentArgs(args) {
         record.depends_on.push(value);
         i++;
         break;
+      case '--extends':
+        if (!value || value.startsWith('--')) throw new Error('--extends requires a module name');
+        record.extends = value;
+        i++;
+        break;
       default:
         throw new Error(`Unknown intent flag: ${flag}`);
     }
@@ -2252,6 +2259,7 @@ async function parseIntentArgs(args) {
 const INTENT_ADD_USAGE = [
   'Usage: hedgehog intent add --id <id> --goal <goal> --outcome <outcome> [--priority <n>]',
   '         [--rule <r>]... [--constraint <c>]... [--acceptance <a>]... [--depends-on <id>]...',
+  '         [--extends <module>]',
   '   or: hedgehog intent add --file <path.json>',
 ].join('\n');
 
@@ -2283,6 +2291,19 @@ async function intentCommand(args) {
     );
     process.exitCode = 1;
     return;
+  }
+
+  if (record.extends !== undefined) {
+    const corePath = await resolveCorePath();
+    const core = corePath ? await loadCore(corePath).catch(() => null) : null;
+    if (core && !isModuleAxis(core)) {
+      console.error(
+        `${red('Failed to add intent:')} --extends needs a module-axis core, and ${bold(core.id)} has no\n` +
+          `{module} in any layer scope, so there is no module to extend.\n`,
+      );
+      process.exitCode = 1;
+      return;
+    }
   }
 
   printDbTarget();
@@ -2354,6 +2375,7 @@ async function warnSingularModuleId(intent) {
   }
   if (!isModuleAxis(core)) return;
   if (core.pluralizes === false) return;
+  if (intent.extends !== undefined) return;
   if (!looksSingular(intent.id)) return;
 
   console.log(
@@ -2394,6 +2416,7 @@ function warnSingularModuleIdsAtPlan(core, db) {
     .prepare(
       `SELECT i.id FROM intents i
         WHERE i.id <> ?
+          AND i.extends_module IS NULL
           AND NOT EXISTS (
             SELECT 1 FROM tasks t
              WHERE t.intent_id = i.id

@@ -60,6 +60,8 @@ billing
 
 Dependencies connect the tasks within each intent. Intents can also declare dependencies on other intents.
 
+An intent added with `--extends <module>` adds work to a module that already has an intent. Its tasks take that module's scope globs and verify commands, and carry the new intent's own task ids and commit subjects.
+
 Layers marked `once: true` are created only once rather than once per intent.
 
 Each task also carries the requirements that apply to it: rules, constraints, acceptance criteria, and its allowed scope.

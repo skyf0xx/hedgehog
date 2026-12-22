@@ -172,28 +172,54 @@ export const LAYER_DERIVED_FIELDS = [
 // shared by the compiler (below) and the drift check (drift.mjs).
 //
 // `overrides` mirrors onceLayerTaskFields's parameter: composed in last
-// via composeScope, keyed on taskId(module, layer.id) — for a per-intent
-// task `module` IS the intent id, so this is exactly the id the task row
-// is inserted under.
-export function layerTaskFields(layer, module, overrides = new Map()) {
+// via composeScope, keyed on taskId(intentId, layer.id), the id the task
+// row is inserted under.
+//
+// `module` fills `{module}` in scope, verify, and verify radius. `intentId`
+// defaults to `module`: an intent is its own module. An intent that
+// extends an existing module (`intent add --extends`) passes its own id, so
+// its tasks reach the extended module's files while the commit subject
+// stays unique to the intent.
+export function layerTaskFields(layer, module, overrides = new Map(), intentId = module) {
   const fields = {
-    objective: `${layer.id} for ${module}`,
+    objective: `${layer.id} for ${intentId}`,
     scope_globs: JSON.stringify(layer.scope.map((g) => fillModule(g, module))),
     verify_command: fillModule(layer.verify, module),
-    commit_message: fillModule(layer.commit, module),
+    commit_message: fillModule(layer.commit, intentId),
     exclusive: layer.exclusive ? 1 : 0,
     verify_radius:
       layer.verify_radius === null
         ? null
         : JSON.stringify(layer.verify_radius.map((g) => fillModule(g, module))),
   };
-  return composeScope(fields, taskId(module, layer.id), overrides);
+  return composeScope(fields, taskId(intentId, layer.id), overrides);
+}
+
+// The module whose scope `intent` compiles against: its own id, or the
+// module of the intent it extends (followed through a chain of extensions).
+export function moduleOfIntent(db, intent) {
+  if (!intent.extends_module) return intent.id;
+  const seen = new Set([intent.id]);
+  let target = intent.extends_module;
+  for (;;) {
+    if (seen.has(target)) {
+      throw new Error(`intent "${intent.id}" extends a cycle of intents (at "${target}")`);
+    }
+    seen.add(target);
+    const row = db.prepare('SELECT id, extends_module FROM intents WHERE id = ?').get(target);
+    if (row === undefined) {
+      throw new Error(
+        `intent "${intent.id}" extends "${target}", but no intent with that id exists in the build graph`,
+      );
+    }
+    if (!row.extends_module) return row.id;
+    target = row.extends_module;
+  }
 }
 
 // Compiles one intent's tasks + intra-intent dependencies (mirroring the
 // core definition's layer order) without touching the database.
-function compileIntentTasks(intent, core, overrides) {
-  const module = intent.id;
+function compileIntentTasks(intent, module, core, overrides) {
   const byId = layerById(core);
   const perIntentLayers = core.layers.filter((layer) => !layer.once);
 
@@ -203,7 +229,7 @@ function compileIntentTasks(intent, core, overrides) {
     module,
     layer: layer.id,
     priority: intent.priority,
-    ...layerTaskFields(layer, module, overrides),
+    ...layerTaskFields(layer, module, overrides, intent.id),
   }));
 
   const dependencies = [];
@@ -571,7 +597,8 @@ export function planTasks(db, core, overrides = new Map(), { excludeIntentIds = 
         continue;
       }
 
-      const { tasks, dependencies } = compileIntentTasks(intent, core, overrides);
+      const module = moduleOfIntent(db, intent);
+      const { tasks, dependencies } = compileIntentTasks(intent, module, core, overrides);
       const requirementIds = loadIntentRequirements(db, intent.id).map((r) => r.id);
       for (const t of tasks) {
         // <INTENT>-<LAYER> colliding with a bare once-layer id would

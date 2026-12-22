@@ -116,6 +116,7 @@ function collectRequirements(record, intentId) {
 // normalizeIntent(x). The replay path depends on that.
 export function normalizeIntent(record) {
   const { id, goal, outcome, priority, depends_on: dependsOn } = record;
+  const extendsModule = record.extends;
 
   if (!id) throw new Error('intent requires an id');
   // plan.mjs synthesises this intent from core.yaml to own the tasks of
@@ -136,6 +137,16 @@ export function normalizeIntent(record) {
     throw new Error(`intent "${id}" cannot depend on itself`);
   }
 
+  if (extendsModule !== undefined && (typeof extendsModule !== 'string' || extendsModule === '')) {
+    throw new Error(`intent "${id}" field "extends" must be a module name (string)`);
+  }
+  if (extendsModule === id) {
+    throw new Error(`intent "${id}" cannot extend itself`);
+  }
+  if (extendsModule === CORE_INTENT_ID) {
+    throw new Error(`intent "${id}" cannot extend "${CORE_INTENT_ID}", the core's once: true layers`);
+  }
+
   return {
     id,
     goal,
@@ -143,13 +154,27 @@ export function normalizeIntent(record) {
     priority: priority ?? 100,
     requirements,
     depends_on: dependsOnIds,
+    ...(extendsModule === undefined ? {} : { extends: extendsModule }),
   };
+}
+
+// An extension compiles against an existing module's scope, so the module
+// has to be an intent already in the graph. Checked at add time only: a
+// rebuild replays intent files in any order and plan.mjs re-resolves the
+// module when it compiles.
+function assertExtendedIntentExists(db, intent) {
+  const target = db.prepare('SELECT 1 FROM intents WHERE id = ?').get(intent.extends);
+  if (target === undefined) {
+    throw new Error(
+      `intent "${intent.id}" extends "${intent.extends}", but no intent with that id exists in the build graph`,
+    );
+  }
 }
 
 const prepareInsertIntent = (db) =>
   db.prepare(`
-    INSERT INTO intents (id, goal, outcome, priority)
-    VALUES (?, ?, ?, ?)
+    INSERT INTO intents (id, goal, outcome, priority, extends_module)
+    VALUES (?, ?, ?, ?, ?)
   `);
 
 const prepareInsertRequirement = (db) =>
@@ -176,7 +201,13 @@ function runIntentInserts(db, intent) {
   const runInsertRequirement = prepareInsertRequirement(db);
   const runInsertDependency = prepareInsertIntentDependency(db);
 
-  runInsertIntent.run(intent.id, intent.goal, intent.outcome, intent.priority);
+  runInsertIntent.run(
+    intent.id,
+    intent.goal,
+    intent.outcome,
+    intent.priority,
+    intent.extends ?? null,
+  );
   for (const r of intent.requirements) {
     runInsertRequirement.run(r.id, intent.id, r.kind, r.statement);
   }
@@ -313,6 +344,7 @@ export async function addIntent(db, record, { intentsDir = INTENTS_DIR } = {}) {
   const intent = normalizeIntent(record);
 
   // Read-only, so a refusal costs nothing and needn't open a transaction.
+  if (intent.extends !== undefined) assertExtendedIntentExists(db, intent);
   await assertNonDestructiveWrite(intent, intentsDir);
 
   db.exec('BEGIN IMMEDIATE');
