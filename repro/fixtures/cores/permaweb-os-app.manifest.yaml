@@ -1,6 +1,6 @@
 name: permaweb-os-app
 flag: --permaweb-os-app
-engine: "^6.8.0"
+engine: "^6.12.0"
 workspace: workspace/
 template: CLAUDE.core.md
 agents: [permaweb-eng]
