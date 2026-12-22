@@ -16,6 +16,7 @@ import { formatMissingRequirements } from './requires.mjs';
 import { possiblySatisfiedTasks, formatPossiblySatisfied } from './satisfied.mjs';
 import { readyTasks, heldBackReason } from './ready.mjs';
 import { worktreeStatus } from './worktree.mjs';
+import { NOT_RETIRED_SQL, RETIRED_DIR, listRetired } from './retire.mjs';
 import { findClaimableTasks } from './claim.mjs';
 import { BLOCKED_REASON_LABELS } from './next.mjs';
 
@@ -69,7 +70,7 @@ export function formatBrief(inFlight) {
 
 function countTasksByStatus(db) {
   const rows = db
-    .prepare('SELECT status, COUNT(*) AS n FROM tasks GROUP BY status')
+    .prepare(`SELECT status, COUNT(*) AS n FROM tasks WHERE ${NOT_RETIRED_SQL} GROUP BY status`)
     .all();
   const counts = Object.fromEntries(TASK_STATUSES.map((s) => [s, 0]));
   for (const row of rows) counts[row.status] = row.n;
@@ -132,7 +133,7 @@ function loadReconciledTasks(db) {
       .prepare(
         `SELECT DISTINCT d.task_id AS taskId, t.layer AS layer
          FROM decisions d JOIN tasks t ON t.id = d.task_id
-         WHERE d.note LIKE ? || '%'
+         WHERE d.note LIKE ? || '%' AND t.${NOT_RETIRED_SQL}
          ORDER BY d.task_id`,
       )
       .all(RECONCILED_NOTE_PREFIX);
@@ -234,6 +235,7 @@ export function graphStatus(db, { core = null, overrides = new Map() } = {}) {
   const debt = loadDebtByTask(db);
   const frictionCount = countFriction(db);
   const reconciled = loadReconciledTasks(db);
+  const retired = listRetired(db);
   const possiblySatisfied = possiblySatisfiedTasks(db);
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
   return {
@@ -247,6 +249,7 @@ export function graphStatus(db, { core = null, overrides = new Map() } = {}) {
     debt,
     frictionCount,
     reconciled,
+    retired,
     possiblySatisfied,
     total,
   };
@@ -293,6 +296,7 @@ export function formatStatus({
   debt = [],
   frictionCount = 0,
   reconciled = [],
+  retired = [],
   possiblySatisfied = [],
   worktrees = { active: [], orphaned: [] },
   total,
@@ -456,6 +460,18 @@ export function formatStatus({
     lines.push('');
     lines.push(`  No scope gate and no verify command ran on these. Recorded in ${RECONCILED_DIR}/.`);
     lines.push('  See: hedgehog reconcile list');
+  }
+
+  // Retired intents sit outside every count and list above; naming them
+  // here keeps the exclusion visible.
+  if (retired.length > 0) {
+    lines.push('');
+    lines.push(`RETIRED  ${retired.length}`);
+    for (const { id, reason } of retired) {
+      lines.push(`  ${id}   ${reason}`);
+    }
+    lines.push('');
+    lines.push(`  Finished work dropped on purpose; excluded from the lists above. Recorded in ${RETIRED_DIR}/.`);
   }
 
   lines.push('');

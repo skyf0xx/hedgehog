@@ -25,6 +25,7 @@
 
 import { isEngineStatePath } from './engineState.mjs';
 import { git } from './git.mjs';
+import { NOT_RETIRED_SQL } from './retire.mjs';
 
 function pathspecsFor(scopeGlobs) {
   return scopeGlobs.map((glob) => `:(glob)${glob}`);
@@ -79,7 +80,7 @@ function dirtyPathsInScope(scopeGlobs) {
 // has looked at yet, sitting behind whatever unlocked it.
 const PLANNED_TASKS_SQL = `
   SELECT id, layer, objective, scope_globs FROM tasks
-  WHERE status = 'planned'
+  WHERE status = 'planned' AND ${NOT_RETIRED_SQL}
   ORDER BY priority, id;
 `;
 

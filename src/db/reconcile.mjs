@@ -56,6 +56,7 @@
 import { readdir, readFile, mkdir, writeFile, rename, rm } from 'node:fs/promises';
 import { REOPENED_DIR, hasReopenedRecord, clearReopenedRecord } from './reopened.mjs';
 import { git } from './git.mjs';
+import { NOT_RETIRED_SQL } from './retire.mjs';
 import { pathInScope } from './core.mjs';
 
 export const RECONCILED_DIR = '.hedgehog/reconciled';
@@ -260,7 +261,7 @@ export function commitsSince(sinceSha) {
 const OPEN_TASKS_SQL = `
   SELECT id, layer, module, objective, scope_globs, status
   FROM tasks
-  WHERE status IN ('planned', 'ready')
+  WHERE status IN ('planned', 'ready') AND ${NOT_RETIRED_SQL}
   ORDER BY priority, id;
 `;
 
