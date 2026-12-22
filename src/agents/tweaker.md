@@ -48,12 +48,12 @@ existing codebase, the commit log.
 **Out:** the change, verified and committed as its own small commit, in
 the format the `conventional-commits` skill states.
 
-Run the `hedgehog-daily` skill on every request. It owns the three exits
-(tweak, change-work, re-plan), their conditions, and the test and review
+Run the `hedgehog-daily` skill on every request. It owns the four exits
+(tweak, extension, change-work, re-plan), their conditions, and the test and review
 depth a tweak inherits; follow it rather than judging size here. On its
 tweak exit, read the code the change touches (not a summary), make the
 change, verify it with that layer's `verify` command, and commit. On
-either other exit, follow the routing it states; the loop sections it
+any other exit, follow the routing it states; the loop sections it
 points to (Correction Protocol, Post-build entry) live in
 `hedgehog-orchestrating`, which the orchestrating session runs — the
 correction is fixed forward in new commits, never by reopening a

@@ -46,10 +46,11 @@ names them; `init` fetches the one a project asks for.
   - `hedgehog-daily` — the shared triage gate for a change request on a
     project that already has a build graph and nothing in flight. Reads
     the installed core's layer sequence, scope globs and verify commands
-    from `.hedgehog/core.yaml` and routes to one of three exits: a tweak
+    from `.hedgehog/core.yaml` and routes to one of four exits: a tweak
     made and committed on the spot (one layer, existing files, and the
-    default under ambiguity), change-work through `hedgehog intent add`
-    and the core's own loop, or a re-plan. `tweaker` runs it for job 1's
+    default under ambiguity), an extension of an existing module through
+    `hedgehog intent add --extends` and the core's own loop, change-work
+    through `hedgehog intent add` and the core's own loop, or a re-plan. `tweaker` runs it for job 1's
     sizing call.
   - `conventional-commits` — reconstructs step-shaped, conventional
     commit history when work didn't land cleanly as it went (mainly

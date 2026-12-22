@@ -1,11 +1,11 @@
 ---
 name: hedgehog-daily
-description: Use when a change request lands on a project that already has `.hedgehog/` and no build in flight — a finished build being adjusted, or an adopted repo's next piece of work. Triggers on any "change this", "fix this", "add this" on such a project. Sizes the request against the installed core's own layers and routes it to one of three exits: a tweak made and committed here, change-work through `hedgehog intent add` and the core's loop, or a re-plan. Not for a build still in progress — that is the core's loop skill's own job.
+description: Use when a change request lands on a project that already has `.hedgehog/` and no build in flight — a finished build being adjusted, or an adopted repo's next piece of work. Triggers on any "change this", "fix this", "add this" on such a project. Sizes the request against the installed core's own layers and routes it to one of four exits: a tweak made and committed here, an extension of an existing module through `hedgehog intent add --extends` and the core's loop, change-work through `hedgehog intent add` and the core's loop, or a re-plan. Not for a build still in progress — that is the core's loop skill's own job.
 ---
 
 # Daily change-work
 
-One gate, three exits, for every change request on a project whose build
+One gate, four exits, for every change request on a project whose build
 graph already exists. It reads the installed core's layer sequence,
 scope globs and verify commands from `hedgehog core show`, so it is the
 same gate on every core.
@@ -28,7 +28,7 @@ with a real cost, taken on stated conditions — not the safe default.
    `commit` format. Read the output, not a memory of it. The command
    finds the core definition wherever the installed core keeps it.
 
-## The three exits
+## The four exits
 
 Decide by the conditions, in order. The first one that holds is the exit.
 Re-plan is checked first, and its check is a read to make, not a
@@ -55,14 +55,44 @@ Where the contradiction means the request is a different project rather
 than an extension of this one, say so plainly instead of routing. That
 artifact is never rewritten to accommodate new scope.
 
-If it does not hold, move on to Change-work.
+If it does not hold, move on to Extension.
+
+### Extension
+
+All three conditions hold:
+
+- Every file it touches already exists.
+- Every file it touches is inside the layer `scope` globs of one existing
+  module, with `{module}` filled in by that module's name.
+- It reaches more than one of the core's layers.
+
+Run it as an intent that extends that module, with no question to the
+user: the request's authority is enough.
+
+1. `hedgehog intent add --id <new-id> --extends <module> --goal "<goal>"
+   --outcome "<outcome>"`. The module must already have an intent.
+2. `hedgehog plan`. The new intent compiles one task per layer against
+   the module's scope globs; the module's own intent and commits keep
+   their status.
+3. Run the core's loop on it layer by layer, in layer order (`process`
+   before `ui`, for instance). Each layer is verified and committed. A
+   layer the request leaves untouched closes as a no-op.
+
+The work is in the build graph, and `hedgehog-orchestrating` runs the
+loop unchanged.
 
 ### Change-work
 
 Either condition puts the request here:
 
-- It reaches more than one of the core's layers.
-- It introduces a file, module, or capability that does not exist yet.
+- It reaches more than one of the core's layers and the Extension
+  conditions do not all hold.
+- It introduces a new file or module. New behavior inside existing files
+  is not a new capability.
+
+A request whose new files all fall inside one existing module's layer
+scopes extends that module the way the Extension exit does
+(`hedgehog intent add --extends`).
 
 Where the core has a re-entry route, send the request through
 `planner`'s Re-entry routing: the "New scope" line in the core's entry
@@ -132,8 +162,8 @@ to leave it that way where the layer's own bar says otherwise.
 
 ## Hard rules
 
-- Never take the tweak exit on a file that does not exist yet. A new
-  file is change-work by condition, whatever its size.
+- Never take the tweak or Extension exit on a file that does not exist
+  yet. A new file is change-work by condition, whatever its size.
 - Never widen a layer's `scope` to make a change fit the tweak exit.
   A change that needs a wider scope is change-work.
 - Never commit a tweak whose layer `verify` command fails. A failing
