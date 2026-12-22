@@ -23,8 +23,8 @@ lives in this core's own planning-intake output and the build graph, not
 here.}}
 
 This project is built with **Hedgehog**: a one-step-at-a-time build
-discipline. The rules below aren't project preferences — they're how the
-build stays mechanically correct. Follow them exactly.
+discipline. The rules below are how the build stays mechanically correct, not
+project preferences.
 
 <!-- hedgehog:bootstrap-only start -->
 ## First message in a fresh install
@@ -51,8 +51,7 @@ different discipline with no symptom. If a dispatch does error with a
 list of available agents that omits Hedgehog's, that is the same case —
 read the file and carry on.
 
-Don't re-explain the discipline or summarize this file; the greeting is
-one line, not a tour. Skip this entirely once the placeholder is filled
+The greeting is one line, not a tour. Skip this entirely once the placeholder is filled
 in — every later session starts with `hedgehog status`, not a greeting.
 <!-- hedgehog:bootstrap-only end -->
 
@@ -63,7 +62,7 @@ whole plan in context — the plan lives in the structure:
 
 - **The build graph** (`.hedgehog/hedgehog.db`) is the live source of
   truth for what's next. Query it via `hedgehog status`/`hedgehog ready`
-  at the start of every session — never re-derive state from prose.
+  at the start of every session.
 - **The commit log** is the record of what's built and why. Conventional
   commits are how progress is read, not a conversation summary.
 - **The architecture is fixed and opinionated for this project's core**
@@ -83,11 +82,10 @@ skill (see **Running the build** below) is what uses that.
 
 **Use only the skills and agents this repo provides**, including its
 vendored BMAD shelf — never a general-purpose build-tool skill pack
-(e.g. "superpowers") or another project's agent set. Hedgehog's
-enforcement (scope boundaries, no self-certification, the commit-gated
-loop) is what a generic skill pack has no notion of, and running one
-alongside Hedgehog's own skills produces work that bypasses the very
-discipline this file describes.
+(e.g. "superpowers") or another project's agent set. A generic
+skill pack has no notion of Hedgehog's enforcement (scope boundaries, no
+self-certification, the commit-gated loop), so work built with one
+bypasses the discipline.
 
 **Build through the loop, including when the work looks too small to need
 it.** A task that seems like a quick edit is not a reason to skip the
@@ -106,8 +104,7 @@ Code structure follows the `code-structure-discipline` skill.
 
 ## Running the build
 
-The build graph is the source of truth for what's next — never re-derive
-build state from prose. The `hedgehog-orchestrating` skill owns the claim →
+The `hedgehog-orchestrating` skill owns the claim →
 dispatch → verify cycle, the intent check, debt and decision recording, the
 Friction log, the Correction Protocol, the Stop Condition and post-build
 handoff, and the context boundaries to clear at. Read it at the start of

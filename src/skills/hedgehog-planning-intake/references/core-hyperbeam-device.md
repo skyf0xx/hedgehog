@@ -1,6 +1,6 @@
 # Planning intake for `hyperbeam-device`
 
-Opened by `planner` once Phase 0 picks `hyperbeam-device`. Holds this core's "Per-core intake" entry.
+Opened by `planner` once Phase 0 picks `hyperbeam-device`. Holds this core's "Per-core intake" entry. Also holds its archival-output rule.
 
 ## Per-core intake entry
 
@@ -14,3 +14,7 @@ Opened by `planner` once Phase 0 picks `hyperbeam-device`. Holds this core's "Pe
   same Planning intake section again, then straight into the loop — not
   the Re-entry pass. Extending an existing device: `hedgehog intent add
   --extends <device>`.
+
+## Archival output
+
+Intake runs once per request and may produce several device intents. `hedgehog-hyperbeam-loop`'s Planning intake governs what its run archives.

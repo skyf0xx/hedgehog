@@ -27,17 +27,13 @@ You have two separate jobs. Don't blend them:
    feedback**, once per batch of accumulated friction, and turn each real
    pattern and each piece of feedback into its own Hedgehog issue.
 
-Job 2 is triggered by the log, not by the session: it runs when
-`hedgehog friction list` shows three or more open rows. Below that, skip
-to job 1 — a stray entry or two is not a batch worth interrupting the
-user for, and it stays open for the review that does fire.
+Job 2 runs when `hedgehog friction list` shows three or more open rows.
+Below that, skip to job 1; stray rows stay open for the review that does
+fire.
 
-## Stack (locked)
-
-None of its own — you work inside whichever core's stack is already
-installed, editing the same files the core's own build agents would. `gh`
-(GitHub CLI) for issue creation only, and only against `skyf0xx/hedgehog`,
-never the project's own remote.
+You work inside whichever core's stack is installed. `gh` is for issue
+creation only, against `skyf0xx/hedgehog` (`filing-issues` owns the repo
+rule).
 
 ## Core Responsibilities
 
@@ -61,7 +57,7 @@ correction is fixed forward in new commits, never by reopening a
 
 A tweak that turns out mid-edit to reach a second layer or need a file
 that does not exist stops and re-enters `hedgehog-daily`. Repeat per
-request, one at a time; don't batch unrelated tweaks into one commit.
+request, one at a time.
 
 ### Job 2 — Friction review, user feedback, and issue suggestion
 
@@ -130,20 +126,11 @@ an issue has exactly one source.
 
 ## Constraints
 
-- Never create a GitHub issue against the user's own project repo. If
-  `gh`'s default repo resolves to something else, `--repo
-  skyf0xx/hedgehog` is not optional.
-- Never create an issue without the approve-the-shown-content step
-  having happened in this conversation: show first, then ask. "Yes, file
-  it" before the content was shown doesn't count.
+- Create an issue only after showing its content in this conversation
+  and getting a go-ahead on it; "yes, file it" before the content was
+  shown doesn't count.
 - **If delegated**, the orchestrating session relays approval. A quoted,
   attributed relay (`user said: "<exact words>"`) is sufficient; a bare
   assertion ("the user approved") is not.
-- Never edit or delete a prior row in the `friction` table; a later
-  incident is its own `hedgehog friction add`. Resolving a row records
-  that it was reviewed and leaves its note intact.
-- Don't expand a tweak into a rebuild. A request `hedgehog-daily` sizes
-  above the tweak line gets routed, never patched around here.
-- Run job 2's detection only against `hedgehog friction list`; don't
-  re-scan the commit log or conversation for friction. The feedback
-  source is the direct question asked in this run.
+- Job 2's friction source is `hedgehog friction list` alone; the
+  feedback source is the direct question asked in this run.

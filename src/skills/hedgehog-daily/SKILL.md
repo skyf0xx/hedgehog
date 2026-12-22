@@ -10,9 +10,8 @@ graph already exists. It reads the installed core's layer sequence,
 scope globs and verify commands from `hedgehog core show`, so it is the
 same gate on every core.
 
-The gate exists to stop pricing a two-line edit at the cost of the
-largest change the discipline can handle. Routing up is a real decision
-with a real cost, taken on stated conditions — not the safe default.
+The gate keeps a two-line edit from costing what the largest change
+costs. Routing up has a real cost and needs its stated conditions.
 
 ## Entry
 
@@ -31,9 +30,8 @@ with a real cost, taken on stated conditions — not the safe default.
 ## The four exits
 
 Decide by the conditions, in order. The first one that holds is the exit.
-Re-plan is checked first, and its check is a read to make, not a
-suspicion to already hold — do not reach Change-work or Tweak without
-having made it.
+Re-plan is checked first, and its check is a read of the governing
+artifact, made before reaching Change-work or Tweak.
 
 ### Re-plan
 
@@ -117,13 +115,14 @@ Then, in this session, with no subagent dispatched:
 1. Read the code it touches. Not a summary of it.
 2. Make the smallest correct edit.
 3. Run that layer's own `verify` command from `hedgehog core show`, at the depth
-   the next section states.
+   the next section states. A failing verify means the change is not done.
 4. Commit as one conventional commit, in the format the
    `conventional-commits` skill states, with the subject style from the
    layer's `commit` field in `hedgehog core show`.
 
-No `hedgehog intent add`, no `hedgehog plan`, no `hedgehog claim`, no
-subagent. Nothing is written to the build graph.
+Nothing is written to the build graph and no subagent runs. A change
+that needs a wider layer `scope` is change-work. Unrelated tweaks are
+separate commits.
 
 ### Tweak is the default under ambiguity
 
@@ -151,24 +150,8 @@ rule" in `hedgehog-orchestrating`, applied to a layer instead of a
 compiled task. `verify_radius` and `exclusive` are in `hedgehog core
 show`, so both are readable on a path that compiles no task.
 
-**A tweak landing in a wide-radius or exclusive layer is a signal.**
-Integration layers are where behavior gets proven, so a change reaching
-one is rarely as small as it looked when it was asked for. Re-check that
-the tweak exit was the right exit. Do not bolt the loop's ceremony onto
-the tweak path instead.
-
-**The floor does not move.** A tweak to code with no tests does not get
-to leave it that way where the layer's own bar says otherwise.
-
-## Hard rules
-
-- Never take the tweak or Extension exit on a file that does not exist
-  yet. A new file is change-work by condition, whatever its size.
-- Never widen a layer's `scope` to make a change fit the tweak exit.
-  A change that needs a wider scope is change-work.
-- Never commit a tweak whose layer `verify` command fails. A failing
-  gate means the change is not done.
-- Never batch two unrelated tweaks into one commit.
-- Never rewrite the locked planning artifact to accommodate new scope —
-  that is the re-plan exit's decision, and its answer may be that this
-  is a different project.
+A tweak landing in a wide-radius or exclusive layer is a signal:
+integration layers are where behavior gets proven, so re-check that the
+tweak exit was right rather than bolting the loop's ceremony onto it.
+The floor does not move: where the layer's own bar calls for tests, a
+tweak does not leave the code without them.

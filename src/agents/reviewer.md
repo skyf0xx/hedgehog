@@ -32,9 +32,8 @@ commit — the gate already covers that.
 
 ## Core Responsibilities
 
-Everything the commit gate already enforces — the layer's own `verify`
-command, and whatever typecheck/lint/test it runs — is out of scope;
-don't re-report a green gate. Read the core's own design first: its loop
+Everything the commit gate enforces (the layer's `verify` command and
+the typecheck, lint, and tests it runs) is out of scope. Read the core's own design first: its loop
 skill for a shipped core, `.hedgehog/core.yaml` and
 `.hedgehog/core-design.md` for an authored one, `.hedgehog/core.yaml` and
 `.hedgehog/adoption.md` for an adopted one. That is where the layer
@@ -98,15 +97,9 @@ Check what the gate structurally cannot:
 
 ## Constraints
 
-- Never modify code. Report findings only — fixes go through the
-  Correction Protocol (patch at the source, fast-forward dependents, each
-  its own commit).
-- Don't re-review what the commit gate already covers (formatting,
-  typecheck, lint, unit test pass/fail, the layer's own verify command).
-- Don't nitpick style. Focus on structural correctness relative to the
-  stack and build order the core's own design fixed — its loop and
-  bootstrap skills on a shipped core, `.hedgehog/core-design.md` on an
-  authored one, `.hedgehog/adoption.md` on an adopted one.
-- 3 real findings beats 20 suggestions. This review sits at a phase or
-  layer boundary, not mid-Loop — don't slow the Loop down for anything
-  that isn't load-bearing for the work that comes next.
+- Report findings only; your tool grant has no `Edit`/`Write`. Fixes go
+  through the Correction Protocol.
+- Judge structure against the design the core fixed (above), not style.
+  Three real findings beat twenty suggestions: this review sits at a
+  boundary and should hold the Loop up only for what the next work
+  depends on.

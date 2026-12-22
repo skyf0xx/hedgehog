@@ -7,13 +7,14 @@ The decision below is the `pwa-app` counterpart to `full-stack-app`'s Add-ons de
 ## Per-core intake entry
 
 - **`pwa-app`** — exactly as full-stack-app, with "The sync/
-  remote-entities decision" below in place of the Add-ons decision.
+  remote-entities decision" below in place of the Add-ons decision in
+  `references/core-full-stack-app.md`.
   Bootstrap: yes. New scope: the **Re-entry pass**.
 
 ## The sync/remote-entities decision (pwa-app only)
 
 Two independent booleans, the `pwa-app` counterpart to full-stack-app's
-Add-ons decision above — same mechanism (`.hedgehog/addons.yaml`, decided
+Add-ons decision in `references/core-full-stack-app.md` — same mechanism (`.hedgehog/addons.yaml`, decided
 once while mining `04-prd.md`, shown at Confirm & Lock), different
 triggers, since this core has no Auth/Queue/Mobile infra to decide:
 
@@ -27,7 +28,7 @@ triggers, since this core has no Auth/Queue/Mobile infra to decide:
   gets wired at all); *which* entities are generated `--remote` is a
   later, per-entity, build-time choice, not decided here.
 
-Infer first, gap-fill second, same discipline as the Add-ons decision:
+Infer first, gap-fill second, same discipline as that decision:
 "is this used by more than one person, or shared across your own
 devices?" for sync, "is there any balance or record here a user
 shouldn't be able to edit directly?" for remote entities. A "no" is a
