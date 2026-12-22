@@ -76,6 +76,12 @@ names them; `init` fetches the one a project asks for.
     agents: no comment by default, one only for the non-obvious (a hidden
     constraint, an invariant, a workaround, surprising behavior), and
     never history or a restatement of what the code already says.
+  - `code-structure-discipline` — governs how code is shaped in every
+    core's build agents: reuse an existing function, installed library,
+    or generator before writing new code, one owner for duplicated
+    logic, one responsibility per file with concrete signals for when to
+    split, no speculative abstraction, and refactors kept inside the
+    claimed task's scope.
 - `src/registry/` — the core table and the fetcher that acts on it.
   `cores.json` names every core, the npm package that ships it, its
   version range, its install flag (absent on `authored` and `adopted`,
