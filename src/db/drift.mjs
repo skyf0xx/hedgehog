@@ -132,7 +132,7 @@ export function taskDrift(db, task, core, overrides = new Map()) {
   const isOnce = task.module === CORE_MODULE;
   const expected = isOnce
     ? onceLayerTaskFields(layer, overrides)
-    : layerTaskFields(layer, task.module, overrides);
+    : layerTaskFields(layer, task.module, overrides, task.intent_id);
   const fields = [];
   for (const field of LAYER_DERIVED_FIELDS) {
     const want = normalize(expected[field]);
@@ -277,7 +277,7 @@ export function recompileTasks(
       const fields =
         task.module === CORE_MODULE
           ? onceLayerTaskFields(layer, overrides)
-          : layerTaskFields(layer, task.module, overrides);
+          : layerTaskFields(layer, task.module, overrides, task.intent_id);
       run.run(
         fields.objective,
         fields.scope_globs,

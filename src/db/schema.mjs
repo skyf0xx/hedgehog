@@ -13,7 +13,8 @@ CREATE TABLE IF NOT EXISTS intents (
               CHECK (status IN ('proposed','planned','active','complete')),
   created_at  TEXT NOT NULL DEFAULT (datetime('now')),
   retired_at     TEXT,
-  retired_reason TEXT
+  retired_reason TEXT,
+  extends_module TEXT
 );
 
 CREATE TABLE IF NOT EXISTS requirements (
@@ -171,7 +172,7 @@ function ensureTaskColumns(db) {
 // hand-set past what MIGRATIONS actually covers, since runMigrations
 // trusts this number to mean "every migration through this version has
 // run."
-export const CURRENT_SCHEMA_VERSION = 5;
+export const CURRENT_SCHEMA_VERSION = 6;
 
 // Forward migrations, applied in order to bring a graph's user_version up
 // to CURRENT_SCHEMA_VERSION. Unlike the CREATE TABLE IF NOT EXISTS /
@@ -237,6 +238,17 @@ const MIGRATIONS = [
       if (!existing.has('retired_at')) db.exec('ALTER TABLE intents ADD COLUMN retired_at TEXT');
       if (!existing.has('retired_reason')) {
         db.exec('ALTER TABLE intents ADD COLUMN retired_reason TEXT');
+      }
+    },
+  },
+  {
+    version: 6,
+    // A NULL `extends_module` reads as "a module of its own", so an
+    // existing graph's intents keep compiling exactly as before.
+    migrate: (db) => {
+      const existing = new Set(db.prepare('PRAGMA table_info(intents)').all().map((row) => row.name));
+      if (!existing.has('extends_module')) {
+        db.exec('ALTER TABLE intents ADD COLUMN extends_module TEXT');
       }
     },
   },
