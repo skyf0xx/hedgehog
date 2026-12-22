@@ -24,7 +24,7 @@
 //      excluded — the two constraints the mode is most likely to lose if
 //      someone later "simplifies" it.
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkContains, check, report, REPO_ROOT } from './_lib.mjs';
 
@@ -39,8 +39,15 @@ const read = (p) => readFileSync(join(REPO_ROOT, p), 'utf8').replace(/\s+/g, ' '
 // vendored under repro/fixtures/core-docs/ from the cores that ship them
 // (`ux-planner` from full-stack-app, `hedgehog-core-design` from
 // authored), the same way repro/fixtures/cores/ vendors core definitions.
-const INTAKE = read('src/skills/hedgehog-planning-intake/SKILL.md');
-const PLANNER = read('src/agents/planner.md');
+// Sections moved out of SKILL.md and planner.md live in the intake skill's
+// references/, so each document is the file plus that directory.
+const INTAKE_DIR = 'src/skills/hedgehog-planning-intake';
+const REFERENCES = readdirSync(join(REPO_ROOT, INTAKE_DIR, 'references'))
+  .sort()
+  .map((f) => read(`${INTAKE_DIR}/references/${f}`))
+  .join(' ');
+const INTAKE = `${read(`${INTAKE_DIR}/SKILL.md`)} ${REFERENCES}`;
+const PLANNER = `${read('src/agents/planner.md')} ${REFERENCES}`;
 const UX_PLANNER = read('repro/fixtures/core-docs/ux-planner.md');
 const CORE_DESIGN = read('repro/fixtures/core-docs/hedgehog-core-design.SKILL.md');
 
@@ -48,13 +55,11 @@ console.log('repro: compressed intake writes what its consumers read\n');
 
 // --- A. the archive covers every consumer's documented source ---------
 
-// The section that defines the mode. Scoping the assertions to it keeps a
-// stray mention elsewhere in the file from satisfying them.
-const START = INTAKE.indexOf('### Compressed intake');
-const END = INTAKE.indexOf('## Phase 1 — Mining');
-const COMPRESSED = START === -1 || END === -1 ? '' : INTAKE.slice(START, END);
+// The file that defines the mode. Scoping the assertions to it keeps a
+// stray mention elsewhere from satisfying them.
+const COMPRESSED = read(`${INTAKE_DIR}/references/compressed-intake.md`);
 
-check('A0. the compressed-intake section exists and precedes Phase 1', true, COMPRESSED.length > 0);
+check('A0. the compressed-intake reference exists', true, COMPRESSED.length > 0);
 
 // Phase 1's mining reads 04-prd.md §3 and §4. Compressed intake has to
 // write exactly that, or mining has no source.

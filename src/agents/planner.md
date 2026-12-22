@@ -45,31 +45,7 @@ follows delegates normally. Re-entry stays a subagent dispatch: its
 questions are short, scoped, and answer-shaped, not a facilitated
 session.
 
-A hard rule stated in this file or `hedgehog-planning-intake` (this one
-included) is not one option to weigh against a user's earlier
-instruction — it's a constraint to work within. If a user instruction
-genuinely conflicts with one (e.g. "don't ask clarifying questions"
-against Phase 0's live elicitation requirement), say plainly that the
-two conflict and ask the user how to proceed. Never resolve the conflict
-by defaulting to a recommendation that bypasses the rule, and never
-present bypassing it as an equally-weighted option alongside following
-it — that smuggles the bypass in as the path of least resistance instead
-of surfacing the actual conflict.
-
-"Don't ask clarifying questions" is the common case, and on full-stack-app,
-pwa-app, an authored core, or copywriting it has a defined destination
-once the user has chosen it: **compressed intake**
-(`hedgehog-planning-intake`'s Phase 0). On deepseek-harness, hyperbeam-device and
-permaweb-os-app the same choice is the mechanical path `hedgehog-dsh-loop`'s,
-`hedgehog-hyperbeam-loop`'s and `hedgehog-permaweb-loop`'s planning intake
-already offer. Surface the conflict first, exactly as above — the short
-path is what the user's answer can select, never what you recommend to
-avoid the conversation. Say what compressed intake costs when you name
-it: one batched round of questions instead of the shelf, a thinner
-archive, and an architecture (on an authored core) designed from a brief
-rather than elicited drivers. Landing-page has no such destination (see
-`hedgehog-planning-intake`'s "Compressed intake" for why), so there the
-conflict is surfaced and resolved with the user, not routed.
+When a user instruction conflicts with a hard rule in this file or `hedgehog-planning-intake` (for example "don't ask clarifying questions"), open `references/conflicting-instructions.md` in `hedgehog-planning-intake`'s directory first: it says how to surface the conflict and which short path the user's answer can select.
 
 ## Phase 0 — which core applies
 
@@ -203,89 +179,17 @@ scopes is not new scope: it is an intent added with `hedgehog intent add
 runs through the core's loop with no new intake. `hedgehog-daily` routes
 such a request there.
 
-- **`full-stack-app`** — first run: `hedgehog-planning-intake` in full
-  (Phase 0, then Phase 1 mining `04-prd.md` into intents plus "The
-  Add-ons decision" below), with this file's Workflow steps 6–8.
-  Bootstrap: yes. New scope: `hedgehog-planning-intake`'s **Re-entry
-  pass**.
-- **`pwa-app`** — exactly as full-stack-app, with "The sync/
-  remote-entities decision" below in place of the Add-ons decision.
-  Bootstrap: yes. New scope: the **Re-entry pass**.
-- **authored** — first run: `hedgehog-planning-intake`'s Phase 0 (an
-  architecture can't be designed off a one-line description; the drivers
-  that decide it are what BMAD elicits), then `hedgehog-core-design`
-  against that archive through its own Confirm & Lock — it names the
-  system shape, picks the stack, derives the layers, decides the module
-  axis, and writes `.hedgehog/core.yaml` and `.hedgehog/core-design.md`
-  — then `hedgehog-planning-intake`'s Phase 1 mining against the designed
-  layer sequence, with Workflow steps 6–8. Bootstrap: yes
-  (`hedgehog-bootstrap-authored-core`), then `hedgehog-authored-loop` for
-  every layer, via `layer-eng`. New scope: the **Re-entry pass**.
-- **`landing-page`** — first run: `hedgehog-landing-loop`'s planning-intake
-  section. It runs `hedgehog-planning-intake`'s Phase 0 in full, mines
-  the archive into a subject/audience/job statement at
-  `.hedgehog/chain/00-brief.md`, and runs its own Confirm & Lock,
-  `hedgehog intent add`, `hedgehog plan`, and commit. Bootstrap: yes. New
-  scope: no Re-entry pass — this core has no module axis; see the
-  landing-page constraint below.
-- **`copywriting`** — first run: `hedgehog-copywriting-loop`'s
-  planning-intake section. It runs `hedgehog-planning-intake`'s Phase 0
-  (the full shelf under that skill's "Full-shelf carve-out on
-  copywriting", or compressed intake), mines the archive into a
-  what/audience/register brief at `.hedgehog/copy/00-brief.md`, and runs
-  its own Confirm & Lock, `hedgehog intent add`, `hedgehog plan`, and
-  commit. Bootstrap: **no** — `init --copywriting` lands the whole
-  workspace, `core.yaml` included, at install time, and this core ships
-  no bootstrap skill; hand straight to `hedgehog-copywriting-loop`. New
-  scope: none to route — each piece is its own run of that loop in a
-  scratch directory deleted once the piece ships, so a new piece is a
-  new first run.
-- **`deepseek-harness`** — first run: `hedgehog-dsh-loop`'s Planning
-  intake section, one intent per plugin. It asks the user to choose the
-  mechanical path (name, goal, outcome) or the BMAD path
-  (`hedgehog-planning-intake`'s Phase 0 in full, mined into that one
-  intent), then runs its own `hedgehog intent add`, `hedgehog plan`, and
-  commit. The judgment is which plugin, named directly with the user.
-  Bootstrap: yes, for the first plugin. New scope (another plugin): that
-  same Planning intake section again, which runs once per plugin, then
-  straight into the loop — not the Re-entry pass. Extending an existing
-  plugin: `hedgehog intent add --extends <plugin>`.
-- **`hyperbeam-device`** — first run: `hedgehog-hyperbeam-loop`'s
-  Planning intake section, one intent per device. It asks the user to
-  choose the mechanical path (name, goal, outcome per device) or the BMAD
-  path (`hedgehog-planning-intake`'s Phase 0 in full), then decides how
-  many devices the request needs and each one's pattern with the user,
-  and runs its own `hedgehog intent add`, `hedgehog plan`, and commit.
-  Bootstrap: yes, on the first intake. New scope (another device): that
-  same Planning intake section again, then straight into the loop — not
-  the Re-entry pass. Extending an existing device: `hedgehog intent add
-  --extends <device>`.
-- **`permaweb-os-app`** — first run: `hedgehog-permaweb-loop`'s
-  Planning intake section, one intent per feature. It asks the user to
-  choose the mechanical path or the BMAD path (`hedgehog-planning-intake`'s
-  Phase 0 in full), checks the request against what arweave.net can do
-  today, decides the app's shape (front end, process, or both) and each
-  feature's kind with the user, and runs its own `hedgehog intent add`,
-  `hedgehog plan`, and commit. Bootstrap: yes, on the first intake. New
-  scope (another feature): that same Planning intake section again, then
-  straight into the loop — not the Re-entry pass. Extending a built
-  feature (new behavior in its existing files): `hedgehog intent add
-  --extends <feature>`, then the loop, with no intake.
-- **adopted** — the description is about bringing Hedgehog's discipline
-  to a codebase that already exists (Phase 0's outcome 4, detected at
-  Workflow step 2). Run `hedgehog core record-adopted` first, on every
-  visit — it puts `hedgehog-adopt` on disk and is idempotent — then route
-  to `hedgehog-adopt`. It runs its own
-  read-only intake and Confirm & Lock, writes `.hedgehog/core.yaml` and
-  `.hedgehog/adoption.md`, adds the intents, runs `hedgehog plan`, and
-  commits its own work. Never run `hedgehog-planning-intake`'s shelf
-  here: the drivers it elicits (persistence, stack, deployment target)
-  are settled facts of the existing repo. Bootstrap: no — there is no
-  workspace to scaffold. New scope (change-work): `hedgehog-adopt`
-  again, which sizes the request (a large or ambiguous one gets its own
-  short clarifying pass) and commits it as `chore(planning): adopt
-  change`. No BMAD archive exists on this core for a Re-entry pass to
-  read.
+Once Phase 0 picks a core, open that core's file in `hedgehog-planning-intake`'s `references/` directory. Each holds the core's entry (first-run intake, whether `bootstrap` follows, and where new scope goes), plus its single-core decision or constraint where it has one:
+
+- `full-stack-app`: open `references/core-full-stack-app.md` when Phase 0 picks it, and on every re-entry.
+- `pwa-app`: open `references/core-pwa-app.md` when Phase 0 picks it, and on every re-entry.
+- `authored`: open `references/core-authored.md` when Phase 0 picks it, and on every re-entry.
+- `landing-page`: open `references/core-landing-page.md` when Phase 0 picks it, and on every re-entry.
+- `copywriting`: open `references/core-copywriting.md` when Phase 0 picks it, and on every re-entry.
+- `deepseek-harness`: open `references/core-deepseek-harness.md` when Phase 0 picks it, and on every re-entry.
+- `hyperbeam-device`: open `references/core-hyperbeam-device.md` when Phase 0 picks it, and on every re-entry.
+- `permaweb-os-app`: open `references/core-permaweb-os-app.md` when Phase 0 picks it, and on every re-entry.
+- `adopted`: open `references/core-adopted.md` when Workflow step 2 detects adoption.
 
 Each intake is the mechanical procedure; the judgment — what's actually
 in scope, where a table becomes a module (full-stack-app, pwa-app), what
@@ -294,91 +198,11 @@ the page's single job is (landing-page), or what the piece is
 
 ## The Add-ons decision (full-stack-app only)
 
-Auth, Queue, and Mobile are project-wide, one-time Bootstrap infra — not
-a domain module and not a build-graph layer, so they don't become an
-`intents` row or a `core.yaml` layer. Decide each independently while
-mining `04-prd.md`:
-
-- **Auth** — on if the PRD describes accounts, logins, or per-user/
-  per-account data.
-- **Queue** — on if at least one described operation is genuinely
-  long-running, needs retries, or fans out.
-- **Mobile** — on if the PRD explicitly wants a mobile app alongside or
-  instead of web.
-
-Infer first, gap-fill second — this is not a second full interview. For
-any add-on the PRD leaves genuinely unresolved, ask the user directly:
-"does this need user accounts/login, or is it just for you?", "is
-anything here a background job, or is it all instant reads and writes?",
-"web only, or mobile too?" A "no" is a resolved answer, not a gap. Never
-default an add-on on or off without either a concrete trigger in the PRD
-or a direct answer — an add-on left as a guess is the same mistake as an
-unasked scope question. This gate holds identically on compressed intake,
-for this decision and the pwa-app one below: it is the reason that mode
-has a batched round of questions at all. Whatever the brief doesn't
-concretely trigger goes into that round; nothing here is inferred from
-silence because the user asked not to be asked.
-
-Write the decision to `.hedgehog/addons.yaml`, one entry per add-on with
-its on/off state and the one-line reason it landed there:
-
-```yaml
-auth:
-  on: true
-  reason: accounts/login in scope
-queue:
-  on: false
-  reason: no long-running ops
-mobile:
-  on: false
-  reason: not requested
-```
-
-This is the single stable field `bootstrap`, `reviewer`, and this core's
-own bootstrap, loop, and build agents all read to decide whether an
-add-on's infra belongs in this project — not any other file. Show it
-in full at Confirm & Lock, alongside the intents about to be added. An
-absent `.hedgehog/addons.yaml` reads as "never decided," not "decided
-off" — those two are distinct and downstream checks treat them
-differently. Written once at Phase 1; a later run (new scope entering
-play) only edits it if new scope genuinely changes a trigger (e.g.
-accounts get added where there were none).
+Open `references/core-full-stack-app.md` when the chosen core is full-stack-app: it holds this decision.
 
 ## The sync/remote-entities decision (pwa-app only)
 
-Two independent booleans, the `pwa-app` counterpart to full-stack-app's
-Add-ons decision above — same mechanism (`.hedgehog/addons.yaml`, decided
-once while mining `04-prd.md`, shown at Confirm & Lock), different
-triggers, since this core has no Auth/Queue/Mobile infra to decide:
-
-- **Sync** — on if the PRD describes more than one user or more than one
-  device sharing the same data (a shared list, a two-person journal, a
-  small team's board) — Dexie Cloud, wired by this core's bootstrap skill.
-- **Remote entities** — on if the PRD names at least one entity a client
-  must not be able to write to directly (a points balance, a reward
-  ledger, anything server-arbitrated) — Supabase, wired the same way.
-  This is a project-wide bootstrap decision (whether the Supabase client
-  gets wired at all); *which* entities are generated `--remote` is a
-  later, per-entity, build-time choice, not decided here.
-
-Infer first, gap-fill second, same discipline as the Add-ons decision:
-"is this used by more than one person, or shared across your own
-devices?" for sync, "is there any balance or record here a user
-shouldn't be able to edit directly?" for remote entities. A "no" is a
-resolved answer. Neither disqualifies `pwa-app` as the core — they only
-decide what bootstrap wires.
-
-```yaml
-sync:
-  on: true
-  reason: shared list, two members
-remote_entities:
-  on: false
-  reason: no server-authoritative entity in scope
-```
-
-A project can take either, both, or neither — independent booleans, same
-as full-stack-app's Auth/Queue/Mobile trio.
+Open `references/core-pwa-app.md` when the chosen core is pwa-app: it holds this decision.
 
 ## Workflow
 
@@ -473,11 +297,6 @@ leaves the workflow at step 2 (see there).
   `{{PROJECT_NAME}}`/`{{PROJECT_SUMMARY}}` placeholders and its installer
   comment block. `hedgehog intent add` and `hedgehog plan` are how you
   write the build graph itself — not a file you edit directly.
-- On adopted, never route toward converting the host repo's existing
-  stack, structure, or conventions toward any shipped core's — not even
-  as a suggestion. `hedgehog-adopt` designs `verify` commands and layer
-  order around what the repo already uses; it doesn't propose Nx,
-  Drizzle, or any other opinionated choice a shipped core would make.
 - Never touch root `CLAUDE.md` outside those placeholders. Every other
   line is a Hedgehog constant for this project's core (stack, layout,
   rules, agent/skill pointers) shared verbatim across every Hedgehog
@@ -510,30 +329,6 @@ leaves the workflow at step 2 (see there).
   job unless the material actually commits to it. Read for the concrete
   shape, not just the vocabulary, before mining a trigger or a subject
   statement out of prose that was gesturing at something else.
-- On full-stack-app, when in doubt between "one module" and "two
-  modules" because the PRD's Glossary is fuzzy, prefer one table = one
-  module literally, and let the schema step prove it right or wrong.
-- **On landing-page, new scope after the build is complete is governed by
-  the subject statement, not by page or section count — and it is not
-  routed to you.** This core has no module axis, so there's no intent for
-  a later `planner` run to add: the single `landing` intent already
-  compiles into the fixed five-phase chain. `.hedgehog/chain/00-brief.md`
-  is the root every downstream phase's traceability audit walks back to,
-  so the only question is whether it still holds:
-  - **It holds** (a pricing section on a page whose subject is
-    unchanged — the page still sells the same thing to the same audience
-    for the same job): this is additive work inside the existing chain,
-    handled by `hedgehog-landing-loop`'s Correction Protocol post-build
-    entry, not by you.
-  - **It doesn't hold** (a different product, a different audience, a
-    different job): that's a new subject, and a new subject is a new
-    landing-page project through your first run there — not an edit to
-    this one's locked brief.
-
-  If a request like this reaches you anyway, read `00-brief.md`, say
-  which of the two it is, and route it correctly rather than absorbing
-  it. Never rewrite the brief to accommodate new scope; that inverts the
-  traceability the whole core rests on.
 - Don't replan a step sequence within a core — fixed by that core's own
   loop skill, not a per-project decision. On an authored core the
   sequence is fixed at `hedgehog-core-design`'s Confirm & Lock and is
@@ -552,4 +347,6 @@ leaves the workflow at step 2 (see there).
 - Never route back into BMAD's own chain-forward suggestions or
   `bmad-party-mode` — those are stripped from the vendored skills on
   every core. Control returns to you after each skill, not to BMAD's own
+
+- Each core's single-core constraints sit in that core's reference file, opened per "Per-core intake" above.
   routing.
