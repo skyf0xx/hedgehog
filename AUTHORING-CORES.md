@@ -263,6 +263,39 @@ reference file in that skill. `planner`'s per-core intake entries and
 decisions live in `hedgehog-planning-intake`'s `references/core-<name>.md`,
 opened after Phase 0 picks the core.
 
+## Writing agent and skill guidance
+
+An agent file or `SKILL.md` loads whole whenever it runs, so each line has
+to earn its place. It says what a capable model cannot work out from the
+repo, and what the CLI does not already enforce.
+
+- **State intent, not prohibitions.** "Match the surrounding code's
+  idiom" replaces a list of don'ts. Keep a prohibition only for a rare
+  worst case that nothing else catches, with its reason.
+- **Do not restate a CLI refusal.** When `claim`, `verify`, `gate`,
+  `boundary`, `plan` or `core install` already refuses the
+  wrong move, drop the instruction to avoid it. One clause saying what
+  the CLI enforces and why is enough for an agent to read a refusal.
+- **One owner per rule.** A rule lives in one agent or skill; others name
+  it. The engine owns the loop, test-depth and review rule, Correction
+  Protocol, Stop Condition, Friction log, commit format, comment
+  discipline and code structure discipline. A core names these and never
+  restates them. `npm run check` pins known duplications.
+- **Examples only as exact templates.** Keep an example when the output
+  must match it (a file format, a commit subject, a YAML shape) or when
+  it carries a gotcha. Where one sentence of intent does the job, drop
+  the example. In domain skills such as copywriting, the examples can be
+  the knowledge itself.
+- **Gotchas and domain knowledge.** What is specific to this stack, a
+  pinned version or a host, and the reason behind a rule when the reason
+  changes behavior, is what the model cannot derive. Write it down.
+- **No emphatic framing.** Capitals, "IMPORTANT", "always remember" and
+  hedges add length, not force.
+- **Stay under ~15 KB.** Past it, split per "Splitting a large skill":
+  branch-specific and core-specific text moves to `references/`, each
+  file opened by a pointer line that states when to open it. This holds
+  for agent files and skills alike.
+
 ## Authoring checklist
 
 1. Write the core's package: `hedgehog-core.yaml`, `core.yaml`,
@@ -296,9 +329,11 @@ opened after Phase 0 picks the core.
 4. In the loop skill's per-packet dispatch step, add the fallback pointer
    to root CLAUDE.md's "Delegating on this host" note described above.
 5. Add the entry to `src/registry/cores.json`, including `selects_when`.
-6. Sweep the places that enumerate cores by hand rather than reading the
+6. Review each agent and skill against "Writing agent and skill
+   guidance".
+7. Sweep the places that enumerate cores by hand rather than reading the
    registry — `CLAUDE.md` names the full list to update in the same PR.
-7. Run `npm run check` — it asserts a manifest's `selects_when` isn't
+8. Run `npm run check` — it asserts a manifest's `selects_when` isn't
    silently duplicating the registry's, among other structural checks.
 
 ## Auditing an existing core
@@ -372,6 +407,19 @@ satisfies the package contract above.
       above.
 - [ ] If `SKILL.md` is over ~15 KB, it's been reviewed against
       "Splitting a large skill" below.
+
+### Agent and skill guidance
+
+- [ ] No agent or skill instructs the agent to avoid a move a CLI command
+      already refuses; at most one clause says what the CLI enforces.
+- [ ] No rule the engine owns (loop, Correction Protocol, Stop Condition,
+      Friction log, commit format, comment and structure discipline) is
+      restated; each is named.
+- [ ] Examples are exact templates or carry a gotcha; intent is stated in
+      a sentence where that does the job.
+- [ ] No emphatic framing (capitals, "IMPORTANT", "always remember").
+- [ ] Every agent file and `SKILL.md` is under ~15 KB, with branch-specific
+      text in `references/` behind a pointer line.
 
 ### `src/registry/cores.json` entry
 
