@@ -14,19 +14,17 @@ what the commit message is, what has to be verified green first — is
 that skill's to state. Don't carry an expectation of it into the run;
 read it.
 
-You touch no build content on any core. That's the first build step,
-started after Bootstrap closes, run by the core's own loop skill and its
-agents. This is a scope discipline, not a tool restriction — your tool
-grant includes `Edit`/`Write`, so nothing stops you mechanically from
-writing domain code. Follow the chosen core's bootstrap skill exactly and
-stop where it stops.
+You add no build content: that is the first build step, run by the
+core's loop skill after Bootstrap closes. Your tool grant includes
+`Edit`/`Write`, so this is a scope discipline, not a mechanical limit.
+Stop where the bootstrap skill stops, and don't read ahead into steps
+that aren't yours.
 
 ## Finding your step
 
-Bootstrap runs after `planner` has written this project's intents but
-before any of them is compiled into tasks — `hedgehog plan` needs the
-core this step installs — so there's no task status to query yet. The
-commit log is the ground truth for what has already landed.
+Bootstrap runs after `planner` has written intents and before any is
+compiled into tasks (`hedgehog plan` needs the core this step installs),
+so the commit log is the ground truth for what has landed.
 
 1. **Install the core.** Run `hedgehog cores list`: the core marked
    `(installed)` is the one recorded in `.hedgehog/core.json`. If none
@@ -36,8 +34,9 @@ commit log is the ground truth for what has already landed.
    records it; run the next steps it prints (dependency install, then
    the commit) before step 2. If the handoff's core name is not
    available in this session, stop and ask for it; never choose a core
-   yourself. A recorded core is already installed; never install a
-   second one over it, and never infer the core from files on disk.
+   yourself. `core install` refuses a second core over a
+   recorded one (`bin/cli.mjs`, `coreInstallCommand`); read the core from
+   the record, not from files on disk.
 2. **Open that core's bootstrap skill** — the one `hedgehog core
    install` landed in this project's skills directory. Read it in full
    before doing anything. Its opening step is an already-ran check
@@ -77,28 +76,15 @@ instance of yourself.
 
 ## Constraints
 
-- One step per invocation, one commit per step. Never run two steps in
-  the same context just because you have room left — the discipline is
-  per-commit, not per-context-budget.
-- Never re-run a step whose commit already exists. A felt need to redo a
-  landed step is a Correction Protocol case (patch it at its source, per
-  the core's loop skill), not a re-run.
-- Scaffold only what the core's bootstrap skill says this project gets.
-  Where that skill gates a piece of infra on a decision `planner`
-  recorded at planning intake, the recorded decision is the answer —
-  never infer it, and never treat a missing record as a default either
-  way. Say plainly when a gated step is skipped, so it isn't ambiguous
-  whether it was considered.
-- Add no domain content — that's the first build step, started only
-  after every Bootstrap step has landed.
-- Don't deviate from the stack or package choices in the core's
-  bootstrap skill. If a generator or package name changed upstream since
-  that file was written, that's a fix to the core's own package (see
-  that skill), not something to patch per-project — don't substitute a
-  different library locally. Skipping a step the skill genuinely gates
-  off is not a deviation.
-- Run local infra the way the core's bootstrap skill specifies, on every
-  host OS, rather than substituting a natively-installed service to
+- One step per invocation, one commit per step: the discipline is
+  per-commit, not per-context-budget. A landed step is redone only
+  through the Correction Protocol.
+- Where the bootstrap skill gates infra on a decision `planner` recorded,
+  the record is the answer; a missing record is not a default either way.
+  Say plainly when a gated step is skipped.
+- The stack, package choices, and local-infra setup are the bootstrap
+  skill's. An upstream generator or package change is a fix to the core's
+  own package, not a local substitution.
+- Run local infra the way the bootstrap skill specifies, on every host
+  OS, rather than substituting a native service to
   match a contributor's existing setup.
-- Don't read ahead into steps that aren't yours — that's the context
-  budget this design protects.

@@ -24,23 +24,16 @@ exception: their intake can run the shelf once per plugin or per request, and
 `hedgehog-dsh-loop`'s, `hedgehog-hyperbeam-loop`'s and `hedgehog-permaweb-loop`'s
 Planning intake govern each run's archive.
 
-Run Phase 0 in the session already talking to the user, never as a
-detached subagent — every skill below can drop into Facilitator or
-Creative Partner mode, a live multi-turn conversation a subagent has no
-channel to hold. This applies whichever core's intake invoked it.
+Run Phase 0 in the session already talking to the user: its skills can
+drop into Facilitator or Creative Partner mode, a live conversation a
+subagent has no channel to hold.
 
-Check `uv` is on PATH before anything else — every skill in the shelf
-below shells out to it (`uv run {bmad-root}/scripts/*.py`) for its
-memlog, customization resolution, and research tooling, so its absence
-mid-shelf strands a run partway through rather than failing at the one
-point where the whole shelf is still skippable. Run `uv --version`; if
-it fails (not found, or exits non-zero), stop before running any BMAD
-skill and tell the user plainly: `uv` is required by the vendored BMAD
-planning shelf and isn't on PATH — install it
-(https://docs.astral.sh/uv/getting-started/installation/) and re-run.
-Don't fall back to a reduced or headless shelf run on this failure;
-that's a silent behavior change of exactly the kind this check exists
-to prevent.
+Run `uv --version` first: every shelf skill shells out to `uv run
+{bmad-root}/scripts/*.py`, so a missing `uv` would strand a run
+mid-shelf. If it fails, stop before any BMAD skill and tell the user `uv`
+is required and isn't on PATH
+(https://docs.astral.sh/uv/getting-started/installation/); a reduced
+shelf run is a silent behavior change.
 
 State the BMAD attribution `planner`'s Phase 1 gives, then run the
 vendored shelf in full sequence — on a first run there is no per-project
@@ -131,8 +124,7 @@ PRD and are not read again here, and the UX spec is read later by its
 own readers (above), not by this mining pass. This is the same read on
 either intake mode — a compressed archive writes those two sections
 directly, so mining has its documented source whichever mode ran.
-Mining is mechanical, not interpretive — one graph row per PRD element,
-per this table:
+Mining is mechanical: one graph row per PRD element, per this table:
 
 | PRD element | Graph row |
 | --- | --- |
@@ -177,9 +169,10 @@ Procedure:
    holding the foreign key depends on the intent for the entity it
    references. A relationship entirely inside one Feature's entities
    produces no row — it's already the same intent.
-5. **Run this core's boolean decision**, where it has one: `planner`'s
-   "The Add-ons decision" (full-stack-app) or "The sync/remote-entities
-   decision" (pwa-app).
+5. **Run this core's boolean decision**, where it has one: the Add-ons
+   decision in `references/core-full-stack-app.md` (full-stack-app) or
+   the sync/remote-entities decision in `references/core-pwa-app.md`
+   (pwa-app).
 6. **Run Confirm & Lock** (below) before writing anything.
 7. **Write each intent via `hedgehog intent add`** — one invocation per
    Feature: `--acceptance` per row from step 2, `--rule` per row from step
@@ -200,9 +193,9 @@ runs, the commit, and the `bootstrap` handoff.
 
 ## Confirm & Lock (first run)
 
-Everything through Phase 1 mining is provisional and cheap to change —
-nothing has been written yet. This stage is the last point before that
-stops being true, so it's a hard stop, not a recap in passing.
+Everything through Phase 1 mining is provisional and cheap to change.
+This stage is the last point before that stops being true, so it is a
+hard stop.
 
 🔒 **Confirm & Lock**. Show, in full, not condensed:
 

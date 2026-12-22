@@ -6,7 +6,7 @@ Opened by `planner` once Phase 0 picks `full-stack-app`. Holds this core's "Per-
 
 - **`full-stack-app`** — first run: `hedgehog-planning-intake` in full
   (Phase 0, then Phase 1 mining `04-prd.md` into intents plus "The
-  Add-ons decision" below), with this file's Workflow steps 6–8.
+  Add-ons decision" below), with `planner`'s Workflow steps 6–8.
   Bootstrap: yes. New scope: `hedgehog-planning-intake`'s **Re-entry
   pass**.
 

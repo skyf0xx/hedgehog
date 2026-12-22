@@ -8,8 +8,7 @@ description: Use at the start of any session on a project with a build graph (`.
 `.hedgehog/hedgehog.db` is the source of truth for what's next and what's
 built. Read state from `hedgehog status` — counts by status, what's
 ready, what's in flight, NEEDS ATTENTION, DRIFT — and `hedgehog why
-<path>` for one file's provenance. Never infer which layer or phase is
-built from commit messages or prose.
+<path>` for one file's provenance, not commit messages or prose.
 
 ## Who owns what
 
@@ -40,9 +39,10 @@ fixed owner, use it.
    a call may return fewer, or zero. `hedgehog ready` previews the
    claimable/held-back split and why each holdback. A
    `blocked` task anywhere in the graph makes `claim --count` refuse with
-   a non-zero exit naming it; a targeted `hedgehog claim <task-id>
-   --owner <owner>` is exempt. Never run two tasks together that one
-   claim did not hand out together.
+   a non-zero exit naming it (stop-the-line); a targeted `hedgehog claim
+   <task-id> --owner <owner>` is exempt. Run together only what one claim
+   handed out together: only the scheduler checks scope and verify-radius
+   disjointness.
 2. **Dispatch** each packet to the agent the core's loop skill names for
    its layer, all packets concurrently, each with the full packet.
    Unless the core's loop skill says otherwise, build a packet inline
@@ -67,7 +67,7 @@ fixed owner, use it.
    tasks always run it. Only a passing verify moves a task. On a fail
    the task goes `blocked` (`scope_violation` or `verification_failed`):
    fix the work, `hedgehog retry <task-id>`, claim it by id, verify
-   again. Never hand-commit around a block.
+   again.
 5. **Repeat** from step 1.
 
 A long build keeps its lease with `hedgehog renew <task-id> --owner
@@ -114,22 +114,20 @@ Log real friction as it happens, with `hedgehog friction add "<note>"
 [--task <task-id>]`: an agent's instructions were unclear, a redline had
 to be issued twice for the same gap, the user corrected the same kind of
 mistake twice, or user feedback implied an earlier step missed
-something. Put what was tried, what went wrong or was implied, and the
-commit or message it traces to in the note; pass `--task` when it traces
-to one task. It is a log, not a todo list: log and keep moving.
+something. Note what was tried, what went wrong, and the commit or message
+it traces to; pass `--task` when it traces to one task. Log and keep
+moving.
 
-The `tweaker` agent reviews the log once a batch of open friction has
-built up; `tweaker` owns that threshold and closes each reviewed row
-with `hedgehog friction resolve`. `hedgehog friction list` shows the rows
-still open. The core's loop skill may name the friction that matters
-most on that core.
+The `tweaker` agent owns reviewing the log and closing reviewed rows
+with `hedgehog friction resolve`; `hedgehog friction list` shows open
+rows. The core's loop skill may name the friction that matters most on
+that core.
 
 **Commit the records before a boundary.** `friction add`, `debt add`,
 `decision add`, and a no-op verify write records under
-`.hedgehog/friction/`, `.hedgehog/notes/`, and `.hedgehog/noop/` without
-committing them, no layer's commit picks them up, and `hedgehog
-boundary` counts them as a dirty tree. Commit them on their own (`chore:
-build graph records`) before running `hedgehog boundary`.
+`.hedgehog/friction/`, `.hedgehog/notes/`, and `.hedgehog/noop/`
+uncommitted, and `hedgehog boundary` counts them as a dirty tree. Commit
+them on their own (`chore: build graph records`) first.
 
 ## Correction Protocol
 
@@ -175,12 +173,10 @@ patch a task row in SQLite: `hedgehog db rebuild` drops the patch.
 
 **Narrow out-of-scope fix.** A real bug exposed mid-layer, or a small
 addition another intent structurally needs (a registration, a one-line
-wiring), goes in directly as its own commit, separate from the current
-task's commit, when it is small, obviously correct, and passes the
-affected layer's verify command. It is never folded into the task's
-commit and never dropped. The moment it touches more than a couple of
-lines, its correctness is not obvious, or it changes untested behavior,
-run the full protocol.
+wiring), goes in as its own commit, apart from the current task's, when
+it is small, obviously correct, and passes the affected layer's verify
+command. When it touches more than a couple of lines, its correctness is
+not obvious, or it changes untested behavior, run the full protocol.
 
 ### Post-build entry
 
@@ -263,5 +259,3 @@ Post-build entry. Make no tweaks or new plans in this context.
   the build is, what's next and why, what's in flight, what's blocked —
   never from a summary of the prior conversation.
 - **Delegate heavy work to agents**, so it runs in its own context.
-- **Don't paste large context back in.** The architecture is fixed in
-  the project's core section; read project specifics from the code.

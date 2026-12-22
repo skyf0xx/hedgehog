@@ -23,8 +23,8 @@ as they do on a full run, against the archive this mode writes.
   - full-stack-app and pwa-app: the boolean decision. Auth, Queue, and
     Mobile (full-stack-app) or sync and remote entities (pwa-app) must
     each be *answered*, inferred from a concrete trigger in the user's
-    brief or asked directly in that one round, per the gate `planner`'s
-    "The Add-ons decision" states. Compressed intake compresses BMAD's
+    brief or asked directly in that one round, per the gate in
+    `references/core-full-stack-app.md`'s Add-ons decision. Compressed intake compresses BMAD's
     elicitation, never that gate.
   - authored core: there is no boolean decision. The round covers the
     drivers `hedgehog-core-design` designs from and the brief leaves
