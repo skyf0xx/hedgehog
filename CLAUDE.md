@@ -121,7 +121,9 @@ names them; `init` fetches the one a project asks for.
   `drift`, `boundary`, `why`, `overrides`, `reconcile` (absorbs work that
   landed outside the loop, on the user's per-task confirmation, recorded
   in committed `.hedgehog/reconciled/*.json` so `db rebuild` replays it),
-  `conflict`, `commitLock`,
+  `retire` (takes a finished intent out of `status`, `ready`, `next` and
+  `reconcile`, recorded in committed `.hedgehog/retired/*.json` so
+  `db rebuild` replays it), `conflict`, `commitLock`,
   `core`, `rebuild`, `graph-server` (serves `src/templates/graph.html`'s
   visualization), and `community` (the star prompt raised at the first
   completed intent). Schema changes are versioned: `schema.mjs`'s

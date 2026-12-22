@@ -244,6 +244,7 @@ Post-build entry. Make no tweaks or new plans in this context.
 | A `complete` layer was wrong (Correction Protocol) | `hedgehog reopen <task-id> --confirm` |
 | An intent planned into its own worktree has all tasks complete there | `hedgehog merge <intent-id>`, run from trunk |
 | An intent planned into its own worktree will never finish | `hedgehog abandon <intent-id> --reason "<why>"`, run from trunk |
+| A finished intent's work was dropped on purpose | `hedgehog retire <intent-id> --reason "<why>"`: keeps its history, leaves `status`, `ready`, `next` and `reconcile`. An unfinished intent goes through `abandon` |
 | A small intent's fix is already committed, below the per-layer loop | `hedgehog fast-path <intent-id> --reason "<why>" --verify "<command>"` |
 | Commits landed outside `hedgehog verify` | `hedgehog reconcile` (proposes), `reconcile confirm <task-id> --reason "<why>"`, `reconcile list` |
 | Debt was paid off by a later layer | `hedgehog debt resolve <debt-id> --reason "<why>"` |
