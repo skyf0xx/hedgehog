@@ -233,9 +233,7 @@ agent's occasional lookup, read only for one named section — should split
 along that line rather than ship as one file everyone loads in full. The
 trigger is size, not a feel for "too long": review a `SKILL.md` against
 this convention once it crosses roughly **15 KB**. That's well above the
-largest single-purpose skill in this repo (`hedgehog-planning-intake` at
-~25 KB is the outlier and the reason this convention exists — it has
-per-core subsections that would fit the same split) and comfortably above
+largest single-purpose skill in this repo and comfortably above
 `hedgehog-core-full-stack-app`'s `nx-workspace/SKILL.md`, which sits at
 under 8 KB after already carrying out this split once.
 
@@ -253,6 +251,17 @@ the worked example — its "Affected Projects" section reads in full:
 who opens only that file, without having read `SKILL.md` first, must be
 able to act on it. `nx-workspace/references/AFFECTED.md` fills that role
 for the `nx affected` command family.
+
+**Agent files.** The same bound and shape apply to an agent file (`agents/<name>.md`
+loads whole whenever the agent runs). An agent has no `references/`
+directory of its own: a section it moves out lives in the `references/` of
+the skill that owns the procedure, since every host ships a skill's
+directory. The agent keeps the heading (so citations still resolve) and
+one pointer line under it naming the skill's reference file and when to
+open it. A section that applies to one core goes in that core's own
+reference file in that skill. `planner`'s per-core intake entries and
+decisions live in `hedgehog-planning-intake`'s `references/core-<name>.md`,
+opened after Phase 0 picks the core.
 
 ## Authoring checklist
 
