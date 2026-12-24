@@ -128,7 +128,7 @@ not happen, so amending would rewrite the wrong thing (see Hard rules).
   chars.
 - Body only when the *why* is non-obvious — for a Correction Protocol
   commit, the body is the explanation ("the commit messages are the
-  explanation").
+  explanation"). Word it with `pr-writing`'s "Sentence forms".
 
 ### 6. Hard rules
 

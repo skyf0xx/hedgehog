@@ -1,6 +1,6 @@
 ---
 name: pr-writing
-description: Use whenever writing a PR title/description, a commit message body, a code review comment, or an issue — in Hedgehog's own repo or any consuming project. Triggers on "open a PR", "write the PR description", "comment on this PR", "file an issue". Covers writing style (terse, info-dense, Simplified Technical English), the Why/What shape, folding deep reasoning under `<details>`, and the pre-open checklist (CI status, scope, verified claims only).
+description: Use whenever writing a PR title/description, a commit message body, a code review comment, or an issue — in Hedgehog's own repo or any consuming project. Triggers on "open a PR", "write the PR description", "comment on this PR", "file an issue". Covers writing style (terse, info-dense, Simplified Technical English), the six sentence forms that commit bodies, PR bullets, review comments and code comments use, the Why/What shape, folding deep reasoning under `<details>`, and the pre-open checklist (CI status, scope, verified claims only).
 ---
 
 # PR Writing
@@ -28,6 +28,41 @@ as a record of the work session.
   no restating the obvious for machine parsing. Plain prose a teammate
   would send in Slack.
 
+## Sentence forms
+
+Commit bodies, PR description bullets, review comments, and code comments
+use only these six sentences. Titles, commit subjects, test plans, and
+issues follow their own shapes.
+
+Explaining a change:
+
+1. Verb + object: "Adds discount codes to checkout."
+2. Verb + object + to + purpose: "Retries failed saves to survive deploys."
+3. Object + now + effect: "Checkout now accepts discount codes."
+
+Warning about a problem:
+
+4. Object + will + effect: "The total will be negative."
+5. Object + will + effect + if + cause: "Checkout will fail if the code is
+   empty."
+6. Object + will + effect + without + missing thing: "The line will render
+   as a table row without a blank line above."
+
+Rules for all six:
+
+- One sentence, 14 words at most.
+- Active voice.
+- No commas, dashes, colons, semicolons or brackets.
+- No "so", "because", "which", "but", "since" or "while".
+- Name the thing. Don't start with "this" or "it".
+- Say what the change does. Don't repeat what the code shows.
+- Write nothing if the commit message already says it. A commit body
+  adds only what its subject leaves out.
+- Only warn when you're sure. Say what goes wrong, not how to fix it.
+
+Punctuation inside a backticked identifier doesn't count. A `file:line`
+citation or `Fixes #123` goes on its own line, outside the sentence.
+
 ## Pre-open checklist
 
 - **CI must pass before you ask for review.** Run the project's checks
@@ -49,14 +84,15 @@ as a record of the work session.
 
 - **PR title**: `<type>(<scope>): <summary>`, imperative mood, under ~70
   chars.
-- **PR description**: 1-3 bullets — what changed, why. A test plan section
-  listing what you actually ran, not what should theoretically pass.
+- **PR description**: 1-3 bullets, each one sentence form. A test plan
+  section listing what you actually ran, not what should theoretically pass.
 - **Issue title**: plain English a non-technical reader would say out
   loud, not a commit-style `<type>(<scope>): <summary>`. Name the
   outcome, not the mechanism — "Improve how Hedgehog tracks and enforces
   a project's architecture", not "feat(core): add pattern field".
-- **Comments**: lead with the concrete finding, then (if needed) the fix
-  requested. No preamble.
+- **Review comments**: one finding per comment, as one warning sentence
+  (forms 4-6), anchored to the line it concerns.
+- **Commit body**: one sentence form, or no body.
 
 ## Why/What for issues
 

@@ -64,10 +64,11 @@ names them; `init` fetches the one a project asks for.
     Hedgehog project itself, as opposed to a consuming project's own
     code.
   - `pr-writing` — writing style (brief, info-dense, Simplified Technical
-    English, only verified claims) and the pre-open checklist (CI
-    passing, one change per PR) for a PR, commit message, or review
-    comment in any repo. `hedgehog-contributing` uses it for Hedgehog's
-    own PRs.
+    English, only verified claims), the six sentence forms commit bodies,
+    PR bullets, review comments and code comments use, and the pre-open
+    checklist (CI passing, one change per PR) for a PR, commit message, or
+    review comment in any repo. `hedgehog-contributing` uses it for
+    Hedgehog's own PRs.
   - `filing-issues` — the mechanics of getting planned work into GitHub
     issues: which repo an issue belongs in, when to split a plan into a
     tracking issue plus sub-issues, which account files it, labels, and
@@ -75,8 +76,9 @@ names them; `init` fetches the one a project asks for.
     worded.
   - `code-comment-discipline` — governs commenting in every core's build
     agents: no comment by default, one only for the non-obvious (a hidden
-    constraint, an invariant, a workaround, surprising behavior), and
-    never history or a restatement of what the code already says.
+    constraint, an invariant, a workaround, surprising behavior), worded
+    with `pr-writing`'s sentence forms, and never history or a restatement
+    of what the code already says.
   - `code-structure-discipline` — governs how code is shaped in every
     core's build agents: reuse an existing function, installed library,
     or generator before writing new code, one owner for duplicated
