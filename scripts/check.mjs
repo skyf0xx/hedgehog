@@ -8,7 +8,8 @@
 // Run with `pnpm check`. Exits non-zero on any failure — wired into
 // publish.yml as a gate before `npm publish`.
 
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { Buffer } from 'node:buffer';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -611,6 +612,43 @@ try {
   execFileSync('node', ['bin/cli.mjs', '--help'], { cwd: ROOT, encoding: 'utf8' });
 } catch (err) {
   fail(`bin/cli.mjs --help exited non-zero: ${err.message}`);
+}
+
+// ── 7b. The vendored BMAD shelf resolves a project's overrides. Every
+//    shelf skill falls back to its shipped defaults when the resolver
+//    fails, so a missing module drops overrides without an error. Runs
+//    the resolver against a throwaway override for each skill. ──────────
+const BMAD = join(ROOT, 'vendor-skills/BMAD');
+const overrideRoot = await mkdtemp(join(tmpdir(), 'hedgehog-bmad-'));
+try {
+  await mkdir(join(overrideRoot, '_bmad/custom'), { recursive: true });
+  for (const shelf of ['core-skills', 'bmm-skills/plan']) {
+    for (const skill of await readdir(join(BMAD, shelf))) {
+      try {
+        await writeFile(
+          join(overrideRoot, `_bmad/custom/${skill}.toml`),
+          '[workflow]\non_complete = "override-applied"\n',
+        );
+        const out = execFileSync(
+          'python3',
+          [
+            join(BMAD, 'scripts/resolve_customization.py'),
+            '--skill', join(BMAD, shelf, skill),
+            '--project-root', overrideRoot,
+            '--key', 'workflow',
+          ],
+          { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] },
+        );
+        if (JSON.parse(out).workflow?.on_complete !== 'override-applied') {
+          fail(`vendor-skills/BMAD/${shelf}/${skill}: resolver ignored a project override`);
+        }
+      } catch (err) {
+        fail(`vendor-skills/BMAD/${shelf}/${skill}: customization resolver failed: ${err.message}`);
+      }
+    }
+  }
+} finally {
+  await rm(overrideRoot, { recursive: true, force: true });
 }
 
 // ── 8. Hedgehog's one version number agrees across every file that
