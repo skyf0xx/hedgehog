@@ -112,8 +112,12 @@ Both conditions hold:
 
 Then, in this session, with no subagent dispatched:
 
-1. Read the code it touches. Not a summary of it.
-2. Make the smallest correct edit.
+1. Read the code it touches. Not a summary of it. For a bug report,
+   reproduce the symptom on the current code first, at the interface
+   where the user met it. A symptom that does not reproduce goes back to
+   the user with what was tried; it is not fixed by guess.
+2. Make the smallest correct edit. For a bug, repeat the steps that
+   showed the symptom and confirm it is gone.
 3. Run that layer's own `verify` command from `hedgehog core show`, at the depth
    the next section states. A failing verify means the change is not done.
 4. Commit as one conventional commit, in the format the
