@@ -34,9 +34,13 @@ their commits.
      `--depends-on` onto an existing intent.
    - What has to be true for it to be done? Each answer becomes an
      `--acceptance` row.
-   - Any cross-cutting rule scoped to this new module specifically (not a
-     project-wide NFR)? Each answer becomes a `--rule` row — same as
-     Phase 1 step 3, asked here only if the new scope actually has one.
+   - Any cross-cutting rule scoped to this new module specifically? Each
+     answer becomes a `--rule` row — same as Phase 1 step 3, asked here
+     only if the new scope actually has one.
+
+   Project-wide rules are not asked again. Take them from `04-prd.md` and
+   the existing intents' `rule` rows (`.hedgehog/intents/*.json`), and add
+   a `--rule` row for each one the new module's work could break.
 
    If the answers reveal this isn't new scope at all but a change to
    something already built, stop: that's the Correction Protocol, not an
