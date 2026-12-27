@@ -13,38 +13,39 @@ skill is invoked by name or the user explicitly asks to update BMAD.
 
 ## What's vendored, and why these specific paths
 
-Eight skill directories plus two shared scripts they all depend on:
+Eight skill directories from two upstream refs, plus the shared scripts
+they depend on. `ATTRIBUTION.md` holds both pins and the reason for the
+split.
 
-- `src/core-skills/bmad-forge-idea` — pressure-tests an idea before any
-  artifact gets written; runs first in the shelf, ahead of
-  `bmad-brainstorming`. Carries its own script, `resolve_personas.py`
-  (not shared with the other skills — vendored inside this skill's own
-  `scripts/`, not in the shared `vendor-skills/BMAD/scripts/`).
-- `src/core-skills/bmad-brainstorming`
-- `src/core-skills/bmad-advanced-elicitation`
-- `src/core-skills/bmad-deep-recon`
-- `src/bmm-skills/plan/bmad-product-brief`
-- `src/bmm-skills/plan/bmad-prfaq`
-- `src/bmm-skills/plan/bmad-prd`
-- `src/bmm-skills/plan/bmad-ux`
-- `src/scripts/memlog.py`, `src/scripts/resolve_customization.py` — shared
-  utilities every one of the eight skills calls. Not inside any single
-  skill directory upstream; vendored separately into `vendor-skills/BMAD/scripts/`.
+From the newest v7 release, `skills/core-tools/` upstream, vendored into
+`core-skills/`:
 
-Upstream keeps the four `bmm-skills` above under a single flat
-`bmm-skills/plan/` directory as of the `v6.11.0` vendor pass — it used to
-be split across numbered `1-analysis/` and `2-plan-workflows/`
-directories. If upstream has moved them again since, update these paths
-to match rather than leaving a stale layout here.
+- `bmad-forge-idea` — pressure-tests an idea before any artifact gets
+  written; runs first in the shelf. Carries its own script,
+  `resolve_personas.py`.
+- `bmad-brainstorming`
+- `bmad-deep-recon`
+- `bmad-advanced-elicitation`
 
-`bmad-deep-recon` was, before the `v6.11.0` pass, the one skill in this
-set that existed only on BMAD-METHOD's `main` branch — not in any tagged
-release; it is now in `v6.11.0`. If a *newer* addition to this set is
-ever unreleased, pin to `main` at a specific commit SHA rather than a
-release tag (see "Pinning," below) instead of silently dropping it; ask
-the user how to resolve the conflict if it's not obvious (this came up
-during the original vendor pass — see git history on
-`vendor-skills/BMAD/`).
+Their tests live upstream in `tests/core-tools/<skill>/` and are vendored
+into each skill's `scripts/tests/`. `bmod.toml` and `help/` are not
+vendored.
+
+From `v6.12.4`, the last release that carries them, vendored into
+`bmm-skills/plan/` and `scripts/`:
+
+- `src/bmm-skills/plan/{bmad-product-brief,bmad-prfaq,bmad-prd,bmad-ux}`
+- `src/scripts/resolve_customization.py`, `src/scripts/config_utils.py`
+  (the resolver imports it) and `src/scripts/memlog.py`
+
+The v6 pin moves only if upstream ships another v6 release. Replacing the
+`plan/` skills with v7's `bmad-facilitate` engine and templates changes
+the PRD's shape, so it needs a matching rewrite of the mining table in
+`hedgehog-planning-intake` and of every core that reads
+`.hedgehog/BMAD/`. Raise it with the user first.
+
+If a skill is ever unreleased, pin to `main` at a specific commit SHA
+instead of silently dropping it.
 
 Not vendored, deliberately: `bmad-party-mode` (BMAD-METHOD's multi-agent
 roster skill) and the `bmm-skills/agents/bmad-agent-*` persona skills it
@@ -59,47 +60,29 @@ without raising this tradeoff to the user again.
 
 ## Procedure
 
-1. **Find the ref to vendor against.** Check `gh repo view
-   bmad-code-org/BMAD-METHOD --json defaultBranchRef` and `gh api
-   repos/bmad-code-org/BMAD-METHOD/tags` for available release tags. If
-   every one of the eight skills above exists in the newest tag, pin to
-   that tag. If any of them is unreleased, pin to `main` at its current
-   commit SHA instead — get it via `gh api
-   repos/bmad-code-org/BMAD-METHOD/commits/main --jq '.sha'`. Don't
-   silently drop a skill just because it's unreleased; ask the user how
-   to resolve the conflict if it's not obvious (this came up during the
-   original vendor pass — see git history on `vendor-skills/BMAD/`).
+1. **Find the ref to vendor against.** `gh release list -R
+   bmad-code-org/BMAD-METHOD`. Read the release notes for a skill that was
+   renamed, split or retired before fetching anything.
 
-2. **List the file tree at that ref**, scoped to the eight skill
-   directories plus `src/scripts/` (adjust the path segments below if
-   upstream has moved any of them again since the last pass):
-   ```bash
-   gh api "repos/bmad-code-org/BMAD-METHOD/git/trees/<ref>?recursive=true" \
-     --jq '.tree[] | select(.type=="blob") | .path' \
-     | grep -E "^src/(core-skills/(bmad-forge-idea|bmad-brainstorming|bmad-advanced-elicitation|bmad-deep-recon)|bmm-skills/plan/(bmad-product-brief|bmad-prfaq|bmad-prd|bmad-ux)|scripts)/"
-   ```
-   Diff this against the current file list in `vendor-skills/BMAD/` (excluding
-   `LICENSE`, `ATTRIBUTION.md`, and any files this skill's step 4 strips)
-   to see what's new, removed, or moved upstream before blindly
-   overwriting — a file that moved to a new path upstream needs its
-   path updated here too, not a stale copy left behind.
+2. **Clone upstream at that tag** into a scratch directory and diff the
+   four `core-tools` skills against the current pin, to see what is new,
+   removed or moved before overwriting.
 
-3. **Fetch every file** at that ref via `gh api
-   repos/bmad-code-org/BMAD-METHOD/contents/<path>?ref=<sha>` (the
-   `.content` field is base64), decoding with `base64 --decode` (BSD
-   `base64` on macOS needs `-i`/`-o` flags, not `-d <file>`) into
-   `vendor-skills/BMAD/<path-with-src/-stripped>`. Also re-fetch `LICENSE` from
-   the repo root the same way.
+3. **Copy each skill whole**, replacing its vendored directory so that a
+   file removed upstream does not linger. Copy `LICENSE` from the repo
+   root too.
 
 4. **Re-apply the strip pass.** Every vendored `SKILL.md` and its
    `references/*.md` files have BMAD's own orchestration layer removed —
    this doesn't survive a raw re-fetch and must be redone by hand each
    time:
+   - Offers to install or set up BMAD (the `bmad` skill, `bmod.toml`) —
+     remove.
    - Central config resolution (`_bmad/scripts/resolve_config.py`,
      `_bmad/config.toml`, `_bmad/bmm/config.yaml`) — not vendored;
      replace with trivial inline defaults for `{user_name}`,
      `{communication_language}` (English), `{date}` (today),
-     `{project_name}`.
+     `{project_name}`. `{active_initiative}` is always unset.
    - `_bmad/scripts/resolve_customization.py` and
      `_bmad/scripts/memlog.py` calls — these ARE vendored (in
      `vendor-skills/BMAD/scripts/`); rewrite their paths to
@@ -118,7 +101,7 @@ without raising this tradeoff to the user again.
      isn't re-applied is worse than one that was never made.
    - Verify when done:
      ```bash
-     cd vendor-skills/BMAD && grep -rn "_bmad/\|resolve_config\.py\|party-mode\|party_mode\|bmad-help\|common next\|scan for misroute" --include="*.md" .
+     cd vendor-skills/BMAD && grep -rn "_bmad/\|resolve_config\.py\|party-mode\|party_mode\|bmad-help\|bmad-customize\|bmad-distill\|bmad-shard\|bmad-review\|bmod.toml\|common next\|scan for misroute" --include="*.md" .
      ```
      Zero matches is the bar. Read each match before deciding it's really
      orchestration — don't blind-strip a line that happens to contain one
@@ -130,13 +113,16 @@ without raising this tradeoff to the user again.
    ```bash
    cd vendor-skills/BMAD
    for f in $(find . -name "*.py" -not -path "*/tests/*"); do python3 -c "import py_compile; py_compile.compile('$f', doraise=True)"; done
-   uv run --with pytest python3 -m pytest scripts/tests/ core-skills/*/scripts/tests/ -q
+   uv run --with pytest --with pyyaml python3 -m pytest scripts/tests/ core-skills/*/scripts/tests/ -q
    ```
+   Then run `npm run check` from the repo root: it resolves an override
+   through every vendored skill, which catches a shared script whose import
+   was stripped.
    Also confirm no vendored file references an absolute path outside
    `vendor-skills/BMAD/` or a project path from the machine that did the
    vendoring.
 
-6. **Update `vendor-skills/BMAD/ATTRIBUTION.md`**: new pinned ref (tag or commit
+6. **Update `vendor-skills/BMAD/ATTRIBUTION.md`**: new pinned ref (tag and commit
    SHA), new date, and a note if the vendored file set itself changed
    (a skill added/removed upstream, a shared script renamed, etc.).
 

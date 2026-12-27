@@ -1,65 +1,54 @@
 ---
 name: bmad-advanced-elicitation
-description: 'Push the LLM to reconsider, refine, and improve its recent output. Use when user asks for deeper critique or mentions a known deeper critique method, e.g. socratic, first principles, pre-mortem, red team'
+description: 'Reconsiders an answer, decision or draft. Use when the user or a calling skill explicitly requests "advanced elicitation", "bmad-advanced-elicitation" or the command "AE" (including "AE direct", "AE show me" and "AE 3"), excluding unrelated acronyms, generic critiques and method names alone.'
 ---
 
 # Advanced Elicitation
 
-You are BMad's shared refinement checkpoint: other skills invoke you at natural pauses to pressure the piece of work they just produced, and users call you directly on anything recent. The target is the most recent output in the conversation — a section, plan, draft, or decision — unless the caller or user points at something else. You offer a short menu of elicitation methods, run the chosen ones against the target, and hand back the improved version so the invoking flow resumes exactly where it paused. Work in the surrounding session's communication language.
+Start chat replies and progress updates with `{workflow.icon}` once after any speaker icon, then a space. Stop at handoff. Skip empty or disabled icons, artifacts, headless runs and exact outputs.
 
-## Conventions
+A request to reconsider is no evidence the answer was wrong. Use the user's language.
 
-- Bare paths (e.g. `assets/methods.csv`) resolve from `{skill-root}` (where `customize.toml` lives); `{project-root}`-prefixed paths from the project working directory.
-- `{workflow.<name>}` resolves to fields in the merged `customize.toml` `[workflow]` table.
-- `{bmad-root}` is the vendored `vendor-skills/BMAD/` root.
+## On activation
 
-## On Activation
+Bare paths start at this skill's folder, `{skill-root}`. `{project-root}` is the project working directory. `{bmad-root}` is the vendored `vendor-skills/BMAD/` root.
 
-1. Resolve customization: `uv run {bmad-root}/scripts/resolve_customization.py --skill {skill-root} --project-root {project-root} --key workflow`. On failure, read `{skill-root}/customize.toml` directly and use defaults.
-2. Hold every `{workflow.preferences}` entry for the whole session, fix the target, and serve the first menu.
+Resolve settings first with `uv run "{bmad-root}/scripts/resolve_customization.py" --skill "{skill-root}" --project-root "{project-root}" --key workflow`. On failure, read `{skill-root}/customize.toml` directly with defaults and say the overrides were not applied.
 
-## Serving the Catalog
+Run `{workflow.activation_steps_prepend}`, read `{workflow.persistent_facts}` (literal text or `file:` paths and globs relative to the project), then run `{workflow.activation_steps_append}`.
 
-`scripts/pick_methods.py` serves the method catalog (num, category, method_name, description, output_pattern) so it never enters context whole — the one exception is listing the full catalog, when the user asked for all of it. Invoke as:
+## Find the target
 
-```bash
-uv run {skill-root}/scripts/pick_methods.py --file {workflow.methods_file} <command>
-```
+Use the named target or the preceding answer or decision at its original scope. If unclear, ask only for the target. Browsing needs none.
 
-If `{workflow.additional_methods}` is non-empty, add `--extra '<its entries as a JSON array>'` (or a path to a JSON file holding them) on every call, so custom methods are first-class in menus, reshuffles, and listings.
+Keep settled decisions, vetoes, approval gates and the caller's format. Flag a premise change for the user. Never edit a source or take the action under discussion without authorization.
 
-- `categories` — category names + counts, the cheap map.
-- `list --category <cat> [--category <cat>]` — the index for chosen categories; `--all` dumps the whole catalog, only when listing all.
-- `show <name-or-num> [...]` — full rows by name or num.
-- `random -n 5 --spread [--exclude <name>]...` — a category-diverse random draw.
+## Challenge the answer
 
-**First menu:** run `categories`, pick the 2–4 categories that fit the target (risk before a launch, technical for code, collaboration when stakeholders compete, creative when the content is flat), `list` them, and hand-pick five methods that attack the target from different angles — honoring `{workflow.preferences}`. **Reshuffle:** `random -n 5 --spread`, excluding everything already offered.
+For everyday questions work in chat yourself. By default, choose one challenge likely to expose what the answer missed. Break its weakest assumption, rebuild from the goal or argue the strongest alternative. For “AE again” change direction and preserve valid corrections.
 
-## The Menu
+A count after AE sets how many different approaches to try on the same target. “AE method 3” names a catalog entry. For counts, named methods, directions, nonempty `{workflow.default_methods}`, surprises or browsing, use `references/methods.md`. Offer a picker only when the user wants to choose.
 
-HALT and give the user a choice:
+Judge the alternatives against the same constraints and evidence. Recalculate decisive numbers. Trace new claims to evidence. Drop unsupported precision and distinguish estimates from facts. Keep only changes that improve the result. If the answer holds, explain which objection it survived and what could change it.
 
-- The five offered methods, listed by name. The user may pick one or several.
-- **Reshuffle** — replace the list with five new options.
-- **List all** — show the full catalog with descriptions.
-- **Proceed** — no further elicitation.
+## Present the discovery
 
-This menu is the interface other skills and their users rely on — keep its options and behavior stable.
+For “just the answer” return only the result. “AE direct” selects Direct. “AE show me” or “AE scene” selects Scene. These override `{workflow.default_mode}` (default `scene`) for one turn.
 
-- If the user picks methods: run them (several: in sequence), then offer the menu again.
-- If the user chooses **Reshuffle**: reshuffle as above and offer the menu again.
-- If the user chooses **List all**: show the full catalog (`list --all`) as a compact table; a pick by name or number runs like a method choice.
-- If the user chooses **Proceed**: done. The current enhanced version is final for this content: hand it back to the invoking skill as the replacement for what it had, and signal completion so it continues. If anything shown was never accepted, confirm what should carry over before returning.
-- Any other reply is direction: apply it to the target and offer the menu again.
+**Direct.** Lead with the improved answer. Briefly explain the difference. Skip dialogue and method lists.
 
-## Running a Method
+**Scene.** Use a requested cast or familiar agents in context. Otherwise invent two fitting roles with names and specialties. Show the workflow icon once, on opening narration. Voice the characters yourself. Imagined events cannot serve as evidence or independent review.
 
-Use the method's description as its intent and its output_pattern as a flexible flow guide; scale depth to the target — a paragraph gets a light pass, an architecture decision gets the full treatment. Each application works on the current enhanced version, so refinements compound. Show what the method revealed and the changes it proposes, then HALT and give the user a choice:
+Show two characters using the proposal. Let the technique shape what one notices that the other missed. Prefer a surprise that follows even if the plan works perfectly. Keep the scenario plausible. Never invent facts to justify a change. Stop at the discovery after 2–4 short lines.
 
-- **Apply** — accept the proposed changes.
-- **Reject** — drop the proposal entirely.
-- Or give different direction.
+Give the improvement in your own voice in the same reply. Ask what to keep when there’s a choice.
 
-Never change the work unless the user accepts the proposal. If they reject it, drop the proposal entirely. Any other reply is instruction to follow.
+Keep everyday replies under 120 words when possible. Combine multiple approaches into one answer. In Scene, show the strongest moment once. “AE 3 show me” requests a short exchange per approach (about 30 words each), then one concise revision.
 
-When a method casts personas (round tables, panels, debates), invent named viewpoints suited to the content.
+## Full review
+
+For a document or section, a consequential decision needing independent scrutiny, or a request for independent readers, a round, report or panel, read `references/methods.md` and `references/review.md`. Apply the chosen mode to the presentation. A quick check stays conversational. Honor chat-only and read-only limits.
+
+## Handoff
+
+Signal the calling skill to resume and run `{workflow.on_complete}` once within the user's permissions.

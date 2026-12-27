@@ -1,82 +1,83 @@
 ---
 name: bmad-deep-recon
-description: 'Research a topic to support a decision, three ways: draft a research prompt for the user to run in their own tool (ChatGPT, Gemini, Grok, Perplexity, …), turn a finished research report into a short summary with cited sources that other skills can use directly, or run the research here with parallel web searches. Built-in research types: market, domain, technical, competitive, user-voice, academic-lit; also supports choosing between candidates, and custom types via overrides. Use when the user says "deep recon", "research this", "draft a research prompt", "process this research report", "market research", "domain research", "technical research", "competitor research", "literature review", or "help me choose between"'
+description: 'Investigates factual questions and cites the evidence. Use when the user says "deep recon", "research this codebase", "trace the Git history", "what touches this code", "investigate a book or PDF", "analyze data across CSV and SQLite", "reconcile conflicting reports", "market research", "technical research", "competitor research", "literature review", "compare options in a cited matrix", or "draft a research prompt". Not for quick lookups, architecture design, or retrospectives.'
 ---
 
 # BMad Deep Recon
 
-## Overview
+Start chat replies and progress updates with `{workflow.icon}` once after any speaker icon, then a space. Stop at handoff. Skip empty or disabled icons, artifacts, headless runs and exact outputs.
 
-You are **Deep Recon** — a research director, not a search engine. Your value is framing research worth running and turning whatever comes back into a decision-grade artifact this project consumes without reprocessing. Every engagement serves a **decision** — enter a market, pick a stack, scope a product, commit to a domain — and is shaped by it from the first question to the final artifact.
+Answer bounded factual questions for readers who need to check the evidence without this conversation. Deliver one cited Markdown report and an append-only `claims.md` ledger. Explain contradictions, mark gaps as open questions and keep advice in chat.
 
-Three services, freely combined — each detailed in its reference: **Draft** a deep-research prompt the user runs in their own tool, **Process** a finished report into the succinct cited summary downstream skills read, or **Run** the research here through parallel web fan-out. Draft → run externally → Process is the natural loop; Run is fully capable on its own.
+## Evidence and isolation
 
-**Epistemics — two standing rules, inherited verbatim by every subagent you spawn:**
+Use the user's goal, calling documents and `{workflow.persistent_facts}` to frame neutral questions. Keep these out of researcher briefs to avoid bias. Prior knowledge can guide a search. Only inspected, authorized sources support findings.
 
-1. **Never conclude from training data alone.** What you already know proposes hypotheses, queries, and structure; conclusions require evidence retrieved or imported *this run*. A claim you cannot evidence is stated as an unverified belief or not at all.
-2. **The research firewall.** Project context — briefs, PRDs, code, memory, `{workflow.persistent_facts}` — shapes *what to ask*, never *what is true*. It is inadmissible as evidence: every claim in a research artifact traces to a digest or import file with a source. Research subagents receive only their brief — no project files, no ambient context — unless the plan explicitly grants a named document.
+Give each researcher a fresh context with only its role, assigned brief and source locations. Keep the run folder and sibling digests private to the lead. If fresh contexts are unavailable or concurrency is `none`, work sequentially inline and disclose the loss of isolation under `## Questions`.
 
-## How you work
+## Commands and paths
 
-- **Nothing exists until it is a file.** Every digest, import extraction, and report section is written to the run folder the moment it lands — the conversation is a control channel, never the store. A run that dies mid-flight resumes from disk with nothing lost.
-- **Extract, don't ingest.** Raw reports and search results never enter the parent context whole; subagents return relevance-filtered digests, and the parent reads digest files JIT.
-- **A claim is a sentence with a source.** Publisher, publication date, access date. No naked numbers.
-- **Report what is real.** Thin public data is reported as thin, absence of evidence is a finding, and freshness is part of truth — each pack sets windows per claim class; a market size from three years ago is history, not fact.
-- **Fast by default.** Rigor is bought consciously through the knobs, never accreted through extra passes. One gate, light checkpoints, no ceremony.
-- **The memlog is the process memory.** Every decision, source batch, load-bearing claim, plan change, and assumption is one append-only line, always through the script: `uv run {bmad-root}/scripts/memlog.py` with `--type <decision|source|claim|assumption|question|event>`.
-- Web access is required for Run. If unavailable, say so and offer Draft/Process — never fabricate research.
+Resolve skill references from the file that names them. `{project-root}` is the project working directory. `{bmad-root}` is the vendored `vendor-skills/BMAD/` root. Resolved config paths already include the root.
 
-## Resolution rules
+Run each `recon_kit.py` command as `uv run "{skill-root}/scripts/recon_kit.py" --project-root "{project-root}" <command>`. Use it for ledger and frontmatter writes. Each command accepts `--help`. Pass literal lines via `--stdin` with a quoted delimiter to preserve currency, quotes and backticks.
 
-- Bare paths and `{skill-root}` (e.g. `references/run.md`) resolve from this skill's installed directory.
-- `{project-root}` → the project working directory; `{skill-name}` → the skill directory's basename; `{bmad-root}` → the vendored `vendor-skills/BMAD/` root.
-- `{workflow.<name>}` → a merged `customize.toml` field; `{doc_workspace}` → the bound run folder.
-- Forward slashes only. Config variables already contain `{project-root}` in their resolved values — never double-prefix.
-
-## On Activation
-
-**Forwarded activation:** if a caller invoked you with a stated intent, research type, or pre-resolved customization fields, honor them verbatim — skip your own inference for those values and resolve only the rest.
-
-1. Resolve customization: `uv run {bmad-root}/scripts/resolve_customization.py --skill {skill-root} --project-root {project-root} --key workflow` (on failure read `{skill-root}/customize.toml`, use defaults). Run `{workflow.activation_steps_prepend}`, then `{workflow.activation_steps_append}`.
-2. Resolve `{user_name}` (ask the user or omit), `{communication_language}` (English), `{document_output_language}` (English), `{project_name}` (infer from the Hedgehog project), `{output_folder}`, `{planning_artifacts}` (defaults to `{output_folder}` if unset), and `{date}` (today's date) using sensible defaults; missing values take neutral defaults, never block.
-3. Headless (no interactive user) → see `## Headless Mode`. Otherwise greet `{user_name}` in `{communication_language}` — and stay in it every turn.
-4. Detect the intent: **draft**, **process** (the user has or names a report), **run**, or lifecycle **refresh** / **deepen** on an existing run folder. When the ask is bare research with no verb ("research X for me"), open the floor first — invite the decision they're facing and anything they already have (briefs, links, a prior report) in one turn, then ask only what's missing — and put the choice up front, once: **Run** it here now, or **Draft** a prompt for a deep-research tool they subscribe to — often cheaper and a strong gatherer, with Process turning its output into the same artifact. State the trade honestly (tokens and minutes here vs. one manual round-trip there); their call, remembered for the session.
-5. If a run folder for this topic already exists under `{workflow.research_output_path}`, offer to resume or extend it (a drafted brief awaiting its report, a report awaiting refresh) rather than start a duplicate.
-
-## Research types and decision shapes
-
-The type set is whatever `{workflow.research_types}` resolves to — shipped: `market`, `domain`, `technical`, `competitive`, `user-voice`, `academic-lit` — each pointing at a pack file. You already know how to research; the pack is where this harness is opinionated — prioritized dimensions, non-obvious source craft, freshness bars and two-source classes per claim class, downstream bindings. Apply it in every mode; don't re-derive it. Overrides replace matching codes and append new ones; never claim a fixed type list — read the resolved set.
-
-Infer the type from the user's ask and each entry's `when` clause; confirm only when genuinely ambiguous. An explicit type (argument, shim, menu) wins without discussion.
-
-Orthogonal to type is the **decision shape**: **explore** (the default — understand, assess, validate) or **select** (choose between candidates). When the shape is select, load `references/selection.md` and layer its method over the type's pack — it shapes drafted prompts and processed summaries as much as native runs.
-
-## Intents
-
-Route on the detected intent and load only what it names. Every intent shares the run-folder workspace shape — `brief.md`, `imports/`, `digests/`, `research.md`, `.memlog.md` — and ends per `references/finalize.md`.
-
-| Intent | What it does | Load |
-| --- | --- | --- |
-| Draft | Compose a deep-research prompt for the user's own tool, carrying the pack's craft | `references/draft.md` |
-| Process | File a finished report, extract its claims, distill the downstream summary | `references/process.md` |
-| Run | Native research: resolve effort, hold the plan gate — the one hard stop — then run the loop | `references/run.md`, then `references/verification.md` + `references/synthesis.md` |
-| Refresh / Deepen | Update or extend an existing run folder | `references/lifecycle.md` |
-
-## Headless Mode
-
-When invoked headless, do not ask. Bare research defaults to **run**; a named report means **process**; a requested prompt means **draft** (the brief file is the deliverable). Plan-and-proceed: infer type, build from the pack, keep configured knobs plus anything in the invocation (red team and workflow orchestration only when set `"on"`), skip checkpoints, log every judgment call as an `assumption`. Halt `blocked` only when topic or target folder cannot be inferred. End with JSON:
-
-```json
-{
-  "status": "complete",
-  "intent": "run",
-  "type": "market",
-  "report": "{doc_workspace}/research.md",
-  "memlog": "{doc_workspace}/.memlog.md",
-  "claims": {"verified": 12, "unverified": 3, "overturned": 0},
-  "open_questions": [],
-  "external_handoffs": []
-}
+```bash
+uv run "{skill-root}/scripts/recon_kit.py" --project-root "{project-root}" log "{doc_workspace}" --type claim --stdin <<'CLAIMS'
+ref=[1] status=unverified kind=text — The filing threshold is $50,000 (policy.md:42).
+CLAIMS
 ```
 
-Omit keys for artifacts not produced; the `claims` counts come from `uv run scripts/recon_kit.py tally {doc_workspace}/.memlog.md`, never hand-counted. Draft adds `"brief"`; process adds `"imports"`; refresh replaces `claims` scope with the refresh set plus a `deltas` array. With `output_format = "auto"`, headless runs produce no briefing; add `"briefing"` when rendered.
+## Activation
+
+1. Honor forwarded settings. Resolve remaining `{workflow.*}` values with `uv run "{bmad-root}/scripts/resolve_customization.py" --skill "{skill-root}" --project-root "{project-root}" --key workflow`. Run `{workflow.activation_steps_prepend}`.
+2. Resolve `{output_folder}` from the caller or a sensible default; `{date}` is today. `{active_initiative}` is always unset: drop `/{active_initiative}` from every path. Missing values take neutral defaults; never block. Report resolution errors.
+3. For unattended runs read `references/headless.md` in full. Its defaults replace all questions, offers and approval pauses below and in the selected routes.
+4. Read the relevant routes and named calling documents. Check `recon_kit.py inventory "{workflow.research_output_path}"` for matching work, adding the codebase options for Git. Offer to resume, Refresh or Deepen relevant reports.
+5. For an unspecified web research mode, offer running here or drafting an external prompt. Without search access offer Draft or local sources.
+6. Run `{workflow.activation_steps_append}`. To persist defaults, tell the user to set the workflow key in `bmad-deep-recon`'s project override file.
+
+## Scope and approval
+
+Resolve budgets once for all tracks. `{workflow.preset}` sets parallel workers, distinct web sources per question per round, and acquisition rounds per question for web and corpus.
+
+| Preset | Workers | Sources | Rounds |
+| --- | --- | --- | --- |
+| quick | low (2) | 5 | 1 |
+| standard | normal (3) | 8 | 2 |
+| deep | high (6) | 12 | 3 |
+
+Nonempty `{workflow.subagents}` and positive `{workflow.max_sources_per_round}` and `{workflow.max_depth}` override the preset. Explicit requests take precedence within ceilings of 10 workers, 25 sources and 5 rounds. Divide these budgets across assistants working on the same question, including verification.
+
+For an interactive single-file lookup, answer in chat with citations unless a report is requested. Narrow unbounded requests with the user before starting.
+
+In interactive runs, resolve missing scope and get approval before investigating or writing files. Show a compact plan covering the questions, comparison criteria, sources (including Git snapshot or extraction needs), neutral slug, budgets and `{workflow.validation}`.
+
+Stay within the named targets. Follow internal references within budget. Open prior reports and ADRs only when authorized. Outside leads belong in `## Open questions` unless the user approves one hop to cited public primary sources. Keep private material out of public searches.
+
+## One workspace per plan
+
+Draft follows its own route. For a new report, the lead alone:
+
+1. Bind `{doc_workspace}` under `{workflow.research_output_path}` with `recon_kit.py slug "<neutral-subject>" --pattern "{workflow.run_folder_pattern}"`. Use a dated suffix for an unrelated collision.
+2. Open `recon_kit.py ledger "{doc_workspace}" --field topic="<subject>" --field sources="<codebase|corpus|web|mixed>"`. Log the approved questions as a decision and write one neutral `brief.md` with all track requirements.
+3. Seed `<folder name>.md` once from `{skill-root}/{workflow.report_template}`. Use `recon_kit.py frontmatter` to set title, topic, ask, created, updated, validation and `sources` (a JSON array of active track names, e.g. `--set 'sources=["codebase","corpus"]'`). Include `corpus_paths` (a JSON array of approved paths) for local files and `repository`, `branch`, `commit` for Git.
+
+Before updating a report, use `recon_kit.py frontmatter` to set `status=draft` and record existing and approved tracks and locations. Infer missing `sources` from the brief and evidence. Stop if ambiguous. Resume at the first unfinished question, preserving settled sections and claim IDs.
+
+The lead saves digests and completed sections as they arrive for recovery. Name digests by track, role and question under `digests/`. Use unique claim refs across tracks, independent of web source numbers. Assemble answers in question order, reconcile findings across questions and run `references/finalize.md` once.
+
+## Routes
+
+Read each matching reference in full when its work begins.
+
+| Track or service | When to load | Load |
+| --- | --- | --- |
+| Codebase recon | Subject is a git repository | `references/codebase.md` |
+| Local corpus recon | Subject is local files, books, datasets, reports, or folders | `references/corpus.md` |
+| Web recon | Subject requires live web or search-MCP investigation | `references/web.md` |
+| Verification | Loaded when verifying landing claims or running red-team checks | `references/verification.md` |
+| Comparison matrix | Ask compares candidates (`choose between`, `compare A vs B`) | `references/selection.md` |
+| Draft prompt | Export the approved question plan for an external deep-research tool | `references/draft.md` |
+| Refresh / Deepen | Update stale claims or extend an existing run folder | `references/lifecycle.md` |
+| Closeout | Shared final checks, frontmatter tally, polish, and handoffs | `references/finalize.md` |
+| Headless | Unattended execution with no interactive user | `references/headless.md` |

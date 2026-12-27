@@ -12,15 +12,18 @@ any persona the user names on the fly.
 
 What it returns (JSON, stdout):
   * agents   — the installed BMAD roster: the default room, always present.
-  * members  — extra custom personas in the pool (party_members the user
-               defined that aren't already an installed slot).
-  * parties  — the user's named party groups, members resolved to brief
-               entries; open-cast groups (scene names a pool, no roster)
-               are flagged.
+  * members  — extra personas in the pool: guests an installed module's
+               roster offers, and party_members the user defined that
+               aren't already an installed slot.
+  * parties  — the named party groups, an installed module's first and then
+               the user's, members resolved to brief entries; open-cast
+               groups (scene names a pool, no roster) are flagged.
   * default_party — the group id pinned as party-mode's default, if any.
 
 Discovery is best-effort and never blocks the forge. The installed roster
-comes from the core resolver; custom personas/parties come from
+comes from `_bmad/scripts/roster.py`, the same source `bmad-party-mode` uses,
+so both skills see the same room; the `[agents]` table of the central config
+is the fallback for a project set up before rosters existed. Custom personas/parties come from
 `bmad-party-mode`'s resolved customization when that skill is found beside
 this one, else from the user's override TOMLs read directly. Anything that
 can't be resolved is simply omitted and flagged, never fatal.
@@ -45,19 +48,29 @@ except ImportError:  # pragma: no cover - guarded for <3.11
 PARTY_SKILL = "bmad-party-mode"
 
 
+# Why the last _run_json call failed; tests stub _run_json with one argument.
+_last_error = ""
+
+
 def _run_json(cmd):
     """Run a resolver script and parse its JSON stdout. None on any failure."""
+    global _last_error
+    _last_error = ""
+    if len(cmd) >= 2 and not Path(cmd[1]).is_file():
+        _last_error = f"shared script not found: {cmd[1]}"
+        return None
     try:
-        out = subprocess.run(
-            cmd, capture_output=True, text=True, encoding="utf-8", timeout=60
-        )
-    except (OSError, subprocess.SubprocessError):
+        out = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", timeout=60)
+    except (OSError, subprocess.SubprocessError) as exc:
+        _last_error = str(exc)
         return None
     if out.returncode != 0 or not out.stdout.strip():
+        _last_error = out.stderr.strip() or f"exit {out.returncode}, no output"
         return None
     try:
         return json.loads(out.stdout)
-    except json.JSONDecodeError:
+    except json.JSONDecodeError as exc:
+        _last_error = f"resolver printed invalid JSON: {exc}"
         return None
 
 
@@ -65,15 +78,47 @@ def _load_toml(path: Path):
     if not path.exists():
         return {}
     try:
-        with path.open("rb") as f:
-            data = tomllib.load(f)
+        data = tomllib.loads(path.read_text(encoding="utf-8-sig"))
         return data if isinstance(data, dict) else {}
-    except (OSError, tomllib.TOMLDecodeError):
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError):
         return {}
 
 
-def load_agents(project_root: Path):
-    """Installed BMAD agents as {code: entry}. (dict, resolved_ok).
+def _scripts_dir(project_root: Path, skill_root: Path) -> Path:
+    """Locate BMad shared scripts from `_bmad/scripts`, falling back to sibling `bmad/scripts` when `_bmad` is absent."""
+    for candidate in (project_root / "_bmad" / "scripts", skill_root.parent / "bmad" / "scripts"):
+        if candidate.is_dir():
+            return candidate
+    return project_root / "_bmad" / "scripts"
+
+
+def load_roster(project_root: Path, skill_root: Path):
+    """(agents, guests, groups, resolved_ok) from the skills installed beside this one.
+
+    agents are {code: entry} for the default room. guests are the other
+    roster members, available by name or through a group, as in party mode.
+    """
+    scripts = _scripts_dir(project_root, skill_root)
+    data = _run_json(
+        [sys.executable, str(scripts / "roster.py"), "--skill", str(skill_root), "--project-root", str(project_root)]
+    )
+    if data is not None:
+        agents = data.get("agents", {})
+        members = data.get("members", {})
+        groups = data.get("groups", [])
+        agents = agents if isinstance(agents, dict) else {}
+        guests = {
+            code: member
+            for code, member in (members if isinstance(members, dict) else {}).items()
+            if code not in agents and isinstance(member, dict)
+        }
+        return agents, guests, groups if isinstance(groups, list) else [], True
+    agents, resolved = load_config_agents(project_root)
+    return agents, {}, [], resolved
+
+
+def load_config_agents(project_root: Path):
+    """The central config's [agents] table as {code: entry}. (dict, resolved_ok).
 
     The core resolver may emit agents as a dict keyed by code or as an array
     of tables (depending on how the layers merged); normalize both to a dict.
@@ -88,6 +133,15 @@ def load_agents(project_root: Path):
     elif not isinstance(agents, dict):
         agents = {}
     return agents, True
+
+
+def merge_groups(roster_groups: list, custom_groups: list) -> list:
+    """Roster groups first, then the user's; a custom group replaces a roster group with its id."""
+    merged = {g["id"]: g for g in roster_groups if isinstance(g, dict) and g.get("id")}
+    for g in custom_groups if isinstance(custom_groups, list) else []:
+        if isinstance(g, dict) and g.get("id"):
+            merged[g["id"]] = g
+    return list(merged.values())
 
 
 def find_party_skill(project_root: Path, skill_root: Path):
@@ -109,12 +163,22 @@ def find_party_skill(project_root: Path, skill_root: Path):
 
 def load_party_workflow(project_root: Path, party_skill: Path):
     """Merged [workflow] table for bmad-party-mode (base + user overrides)."""
-    resolver = project_root / "_bmad" / "scripts" / "resolve_customization.py"
+    resolver = _scripts_dir(project_root, party_skill) / "resolve_customization.py"
     data = _run_json(
-        [sys.executable, str(resolver), "--skill", str(party_skill), "--project-root", str(project_root), "--key", "workflow"]
+        [
+            sys.executable,
+            str(resolver),
+            "--skill",
+            str(party_skill),
+            "--project-root",
+            str(project_root),
+            "--key",
+            "workflow",
+        ]
     )
     if data is not None and isinstance(data.get("workflow"), dict):
         return data["workflow"]
+    _warn(f"party customization override not applied, using the shipped party: {_last_error or 'no workflow table'}")
     # Fallback: base customize.toml directly, no override merge.
     wf = _load_toml(party_skill / "customize.toml").get("workflow", {})
     return wf if isinstance(wf, dict) else {}
@@ -140,15 +204,27 @@ def load_party_overrides(project_root: Path):
     return merged
 
 
+def _warn(message: str):
+    sys.stderr.write(f"warning: {message}\n")
+
+
+def _bad_member(code, name) -> bool:
+    """True, with a warning, when a member's code or name is not a string."""
+    if isinstance(code, str) and (name is None or isinstance(name, str)):
+        return False
+    _warn(f"persona {code!r} left out: code and name must be strings")
+    return True
+
+
 def _alias(code: str) -> str:
     """Short alias for an installed agent code: bmad-agent-analyst -> analyst."""
     for prefix in ("bmad-agent-", "bmad-"):
         if code.startswith(prefix):
-            return code[len(prefix):]
+            return code[len(prefix) :]
     return code
 
 
-def build_pool(agents: dict, party_members: list):
+def build_pool(agents: dict, party_members: list, guests: dict | None = None):
     """One pool keyed by code; custom members override matching installed slots.
 
     Returns (pool, index, installed_codes, custom_codes):
@@ -172,21 +248,38 @@ def build_pool(agents: dict, party_members: list):
                 index[key] = code
 
     for code, info in (agents or {}).items():
-        register(code, {
-            "code": code,
-            "name": info.get("name", code),
-            "icon": info.get("icon", ""),
-            "title": info.get("title", ""),
-            "description": info.get("description", ""),
-            "source": "installed",
-        })
+        if _bad_member(code, info.get("name")):
+            continue
+        register(
+            code,
+            {
+                "code": code,
+                "name": info.get("name", code),
+                "icon": info.get("icon", ""),
+                "title": info.get("title", ""),
+                "description": info.get("description", ""),
+                "persona": info.get("persona", ""),
+                "source": "installed",
+            },
+        )
         installed_codes.append(code)
 
-    for m in (party_members if isinstance(party_members, list) else []):
+    for code, info in (guests or {}).items():
+        if _bad_member(code, info.get("name")):
+            continue
+        entry = {"code": code, "source": "roster"}
+        for field in ("name", "icon", "title", "persona", "capabilities", "model"):
+            if info.get(field):
+                entry[field] = info[field]
+        entry.setdefault("name", code)
+        register(code, entry)
+        custom_codes.append(code)
+
+    for m in party_members if isinstance(party_members, list) else []:
         if not isinstance(m, dict):
             continue
         code = m.get("code")
-        if not code:
+        if code is None or code == "" or _bad_member(code, m.get("name")):
             continue
         canonical = index.get(code) or index.get(code.lower()) or code
         was_installed = canonical in pool
@@ -244,7 +337,7 @@ def main():
     project_root = Path(args.project_root).resolve()
     skill_root = Path(args.skill).resolve()
 
-    agents, agents_ok = load_agents(project_root)
+    agents, guests, roster_groups, agents_ok = load_roster(project_root, skill_root)
 
     party_skill = find_party_skill(project_root, skill_root)
     if party_skill is not None:
@@ -252,26 +345,31 @@ def main():
     else:
         workflow = load_party_overrides(project_root)
 
-    pool, index, installed_codes, custom_codes = build_pool(
-        agents, workflow.get("party_members", []))
-    parties = resolve_parties(workflow.get("party_groups", []), pool, index)
+    pool, index, installed_codes, custom_codes = build_pool(agents, workflow.get("party_members", []), guests)
+    parties = resolve_parties(merge_groups(roster_groups, workflow.get("party_groups", [])), pool, index)
 
-    _emit({
-        "agents": [_brief(pool[c]) for c in installed_codes],
-        "members": [_brief(pool[c]) for c in custom_codes],
-        "parties": parties,
-        "default_party": workflow.get("default_party", "") or "",
-        "party_mode_found": party_skill is not None,
-        "agents_resolved": agents_ok,
-    })
+    _emit(
+        {
+            "agents": [_brief(pool[c]) for c in installed_codes],
+            "members": [_brief(pool[c]) for c in custom_codes],
+            "parties": parties,
+            "default_party": workflow.get("default_party", "") or "",
+            "party_mode_found": party_skill is not None,
+            "agents_resolved": agents_ok,
+        }
+    )
 
 
 def _emit(obj):
     reconfigure = getattr(sys.stdout, "reconfigure", None)
     if reconfigure is not None:
-        reconfigure(encoding="utf-8")
+        reconfigure(encoding="utf-8", errors=getattr(sys.stdout, "errors", None) or "strict")
     sys.stdout.write(json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
 
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        # Piped output on Windows defaults to a legacy code page, not UTF-8.
+        sys.stdout.reconfigure(encoding="utf-8", errors=getattr(sys.stdout, "errors", None) or "strict")
+        sys.stderr.reconfigure(encoding="utf-8", errors=getattr(sys.stderr, "errors", None) or "strict")
     main()

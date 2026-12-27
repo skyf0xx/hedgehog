@@ -1,32 +1,36 @@
 ---
 name: bmad-forge-idea
-description: Test a half-formed idea in a questioning conversation, with different personas probing its weak points, until the user can act on it or drop it with confidence. Optionally writes a short brief for planning skills to build on. Use when the user says 'forge an idea', 'pressure-test this idea', 'stress-test my thinking', or 'harden this idea'
+description: Test a half-formed idea in a questioning conversation, with different personas probing its weak points, until the user can act on it or drop it with confidence. Leaves a short record of what survived, which planning skills can build on. Use when the user says 'forge an idea', 'pressure-test this idea', 'stress-test my thinking', or 'harden this idea'
 ---
 
 # BMad Forge Idea
+
+Start chat replies and progress updates with `{workflow.icon}` once after any speaker icon, then a space. Stop at handoff. Skip empty or disabled icons, artifacts, headless runs and exact outputs.
 
 ## Overview
 
 Take a half-formed idea and pressure-test it in conversation, while changing your mind is still cheap, until it becomes something the user can act on with conviction or reject. The main risk is what the user has not examined yet: unchecked assumptions and unresolved decisions usually become more expensive problems later.
 
-The main goal is better thinking, not producing an artifact. Strengthening an idea, rejecting it, or thinking it through more clearly are all complete outcomes. Writing `forged-idea.md` to hand off to another workflow is optional. Do not steer the conversation toward "shall we build it?"
+The main goal is better thinking, not producing an artifact. Strengthening an idea, rejecting it, or thinking it through more clearly are all complete outcomes. The session keeps one short file as its record; handing that file to another workflow as the forged idea is optional. Do not steer the conversation toward "shall we build it?"
 
-This skill can be used on many kinds of ideas. When the idea is about a product or feature, what survives may be written to `forged-idea.md` for later planning.
+This skill can be used on many kinds of ideas. When the idea is about a product or feature, the hardened file is short enough to hand to later planning.
 
 Lead by questioning, not lecturing. Ask one question at a time, press on weak points, and do not let vague claims pass without examination.
 
 ## Conventions
 
-- Scripts live in two places — run each from the exact path written, never assume co-location: the shared core scripts (`memlog.py`, `resolve_customization.py`) are at `{bmad-root}/scripts/`; this skill's own `resolve_personas.py` is at `{skill-root}/scripts/`.
+- `{project-root}` is the project working directory. `{bmad-root}` is the vendored `vendor-skills/BMAD/` root.
+- Scripts live in two places — run each from the exact path written, never assume co-location: the shared `resolve_customization.py` is at `{bmad-root}/scripts/`; this skill's own `resolve_personas.py` is at `{skill-root}/scripts/`.
 - `{workflow.<name>}` resolves to fields in the merged `customize.toml` `[workflow]` table.
-- `{bmad-root}` is the vendored `vendor-skills/BMAD/` root.
 
 ## On Activation
 
-1. Resolve customization: `uv run {bmad-root}/scripts/resolve_customization.py --skill {skill-root} --project-root {project-root} --key workflow`. On failure, read `{skill-root}/customize.toml` directly with defaults. Apply the resolved `{workflow.*}` values throughout.
+1. Resolve customization: `uv run "{bmad-root}/scripts/resolve_customization.py" --skill "{skill-root}" --project-root "{project-root}" --key workflow`. On failure, read `{skill-root}/customize.toml` directly with defaults and say the overrides were not applied.
+
+   Apply the resolved `{workflow.*}` values throughout.
 2. Run each `{workflow.activation_steps_prepend}` entry; treat each `{workflow.persistent_facts}` entry as foundational context (`file:` entries load their contents, `skill:` names a skill to consult, others are facts verbatim).
-3. Resolve `{user_name}`, `{communication_language}`, `{output_folder}` using sensible defaults (ask the user or omit `{user_name}`; English for language fields); `{date}` is today. Missing values → neutral defaults; never block. Greet `{user_name}` in `{communication_language}` and stay in it.
-4. Resume: glob `{workflow.forge_output_path}/**/.memlog.md` (recursive, so it still finds sessions when `run_folder_pattern` is overridden to nest paths) and read only each match's frontmatter to find any whose `status` is not `complete`. Offer to resume one — then read its full memlog once to rebuild state and continue append-only — or to start fresh.
+3. Resolve `{output_folder}` from the caller or a sensible default; `{date}` is today. `{active_initiative}` is always unset: drop `/{active_initiative}` from every path. Missing values take neutral defaults; never block. Greet the user, and let them know they can invoke `bmad-advanced-elicitation` for deeper exploration at any point.
+4. Resume: look for `forge-*/forge-*.md` in `{workflow.forge_output_path}/` and in `{output_folder}/` whose frontmatter `status` is `open`. Offer to resume one, reading that file once to rebuild state, or to start fresh. On resume, that file is the session's file and its folder is `{workspace}`; skip *Set up the session*.
 5. Run each `{workflow.activation_steps_append}` entry.
 
 ## Open the session
@@ -52,10 +56,25 @@ Tell the user they can say **"attack this"**, **"defend this"**, or **"switch ro
 
 ### Set up the session
 
-Derive a kebab-case `{slug}` for the idea and bind the session workspace `{workspace} = {workflow.forge_output_path}/{workflow.run_folder_pattern}` (the pattern fills with `{slug}`). Create the memlog once the goal is known:
-`uv run {bmad-root}/scripts/memlog.py init --workspace {workspace} --field idea="<idea>" --field goal="<goal>"`
+Derive a kebab-case `{slug}` for the idea and bind the session workspace `{workspace} = {workflow.forge_output_path}/{workflow.run_folder_pattern}` (the pattern fills with `{slug}`). Once the goal is known, create the session's file, `{workspace}/{workflow.run_folder_pattern}.md`:
 
-Tell the user the path; state is on disk now, so the session survives interruption. If init fails, don't abort — run the forge in-conversation and tell the user state won't persist this session.
+```
+---
+idea: "<idea>"
+goal: "<goal>"
+status: open
+---
+
+## Locked
+
+## Rejected
+
+## Weak points
+
+## Open
+```
+
+A file already there is this idea's earlier session: continue in it, set `status: open`, and keep what it holds. If the user chose to start fresh, add a suffix to `{slug}` (`-2`) instead, so the earlier session stays as it was. Tell the user the path; state is on disk now, so the session survives interruption.
 
 ## The forge
 
@@ -73,18 +92,25 @@ When a branch resolves, pause before moving on. Give the user a chance to raise 
 
 Do not use agreement or praise to make the interaction smoother; they lower pressure and lead to shallower thinking. Agreement is allowed only when it helps the user think better. Praise is noise. Continued engagement and ego-stroking are not objectives. In attack mode, never agree with the idea until the user ends the mode. For each answer, either challenge the weak point or build on the strong point, whichever helps the user think better.
 
-Capture as you go — each decision, assumption, crack, kill, and locked idea, one bullet in the user's meaning:
-`uv run {bmad-root}/scripts/memlog.py append --workspace {workspace} --type <decision|assumption|crack|kill|direction|lock|note> --text "<gist>"`
-A `lock` is an idea the user hardens — settled, not to be reopened; locks are what `forged-idea.md` is distilled from. Don't read the memlog back except on resume. If the user raises a different branch, capture it and stay put — the loop and the stray insight both survive.
+Capture as you go, in the session's file: one bullet in the user's meaning, added to its section the moment it lands, with the reason when there is one. Add and move bullets; what is already there stays as written until the exit.
+
+- **Locked**: a decision about the idea that the user hardens — settled, not to be reopened.
+- **Rejected**: an option that was killed, and why.
+- **Weak points**: a crack or assumption that scrutiny left standing.
+- **Open**: a branch not yet resolved. It leaves only by resolving into another section.
+
+Don't read the file back except on resume. If the user raises a different branch, add it under Open and stay put — the loop and the stray insight both survive.
 
 ## The personas
 
 Resolve the available persona pool once, as soon as the goal is known:
-`uv run {skill-root}/scripts/resolve_personas.py --project-root {project-root} --skill {skill-root}`
-The script returns any user-defined personas (`members`) and saved parties (`parties`) found in the project's own override files; on Hedgehog there is no installed BMad agent roster (`agents` comes back empty), so most sessions run on generated personas alone — that's the normal path, not a degraded one.
+`uv run "{skill-root}/scripts/resolve_personas.py" --project-root "{project-root}" --skill "{skill-root}"`
+The script returns user-defined personas (`members`) and saved parties (`parties`) found in the project's own override files. Parties may include a `scene`; some are open-cast. Hedgehog installs no BMad agent roster, so `agents` comes back empty and most sessions run on generated personas alone — that's the normal path, not a degraded one.
+
+When speakers take turns, label each with their roster icon and name, or just their name for invented voices. Show the workflow icon once per message.
 
 Each turn uses two voices:
-- **One available persona** — if the user has defined custom personas or parties, choose one whose expertise fits the current branch and vary it every few turns; do not let one voice dominate. If the user names a specific persona, use it. If the user calls a saved party, use the whole party and its scene. If no pool is available, generate this voice yourself.
+- **One available persona** — choose a user-defined persona whose expertise fits the current branch. Vary this voice every few turns; do not let one voice dominate. If the user names a specific persona, use it. If the user calls a saved party, use the whole party and its scene. If the user asks to go one-on-one, use only the requested persona. If no pool is available, generate this voice yourself.
 - **One generated persona** — create a fresh outside voice, such as a competitor, buyer, finance reviewer, domain expert, or critic. Give it a name and enough characterization to keep its viewpoint distinct.
 
 Use these voices in character to pressure-test the current branch: find sharper objections, missing assumptions, and stronger defenses. Cross-examine them for what matters, then synthesize their input into your next question. Do not let the session turn into a panel debate or persona performance.
@@ -95,11 +121,10 @@ Voice the personas yourself by default. Spawn separate agents only when a branch
 
 The session can end in three valid states:
 
-- **Hardened** — the idea is stronger and specific enough to use. Distill the memlog into `{workspace}/forged-idea.md`. Keep it extremely short: only the decisions, rejected options, and reasons that matter downstream, in the user's meaning. Do not write a prose summary, template, or conversation recap. If it reads like a document, it is too long. Offer the file as input to the Hedgehog planning shelf's other skills (`bmad-product-brief`, `bmad-prfaq`, `bmad-prd`); the file also stands on its own.
-- **Killed** — the idea does not hold up. Say so plainly and record why. Finding that out early is a valid outcome.
-- **Clearer** — the user understands the idea better, but there is no hardened idea to hand off. Leave the memlog as the record; no `forged-idea.md` is needed.
+- **Hardened** — the idea is stronger and specific enough to use. Tighten the session's file into the forged idea and set `status: hardened`: cut the Open section and every bullet that does not matter downstream. Keep it extremely short: only the decisions, rejected options, and reasons that matter downstream, in the user's meaning. Do not write a prose summary, template, or conversation recap. If it reads like a document, it is too long. Offer the file as input to the Hedgehog planning shelf's other skills (`bmad-product-brief`, `bmad-prfaq`, `bmad-prd`); the file also stands on its own.
+- **Killed** — the idea does not hold up. Say so plainly, record why under Rejected and set `status: killed`. Finding that out early is a valid outcome.
+- **Clearer** — the user understands the idea better, but there is no hardened idea to hand off. Leave the file as the record and set `status: clarified`.
 
 Always render `{workspace}/forge-report.html` as a self-contained HTML file the user can open, with inline CSS and an inline-SVG seal or stamp. Summarize the outcome, the locked decisions, what was rejected and why, and the weak points that survived scrutiny, in the user's meaning. Credit the personas and parties that pressure-tested the idea by name, icon, and voice. Render a prominent wax-seal-style or stamped outcome mark, matched to the result: `HARDENED`, an `Idea Death Certificate` stamped `KILLED` with the cause of death, or `CLARIFIED`. Tell the user the path.
 
-Flip the status at the end: `uv run {bmad-root}/scripts/memlog.py set --workspace {workspace} --key status --value complete`.
 If `{workflow.on_complete}` is non-empty, run all instructions in order.
