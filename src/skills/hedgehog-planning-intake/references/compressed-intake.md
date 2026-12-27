@@ -37,13 +37,14 @@ as they do on a full run, against the archive this mode writes.
   ```
   .hedgehog/BMAD/
     00-manifest.md        # mode: compressed, date, what the batched round covered
-    04-prd.md             # §3 Glossary and §4 Features only, mined from the brief
+    04-prd.md             # §3 Glossary, §4 Features, and any project-wide rule, mined from the brief
     05-ux-spec/
       EXPERIENCE.md       # flows and behaviour, where the brief states them
   ```
 
   - **`04-prd.md`** carries the load: Phase 1 below reads §3 Glossary and
-    §4 Features, so compressed intake writes exactly those two sections,
+    §4 Features, plus a Cross-Cutting NFRs section where the brief states
+    a project-wide rule, so compressed intake writes exactly those,
     derived from the brief plus the batched answers, in the shape that
     mining table expects. Not a full BMAD PRD — the minimum shape Phase 1
     can walk.

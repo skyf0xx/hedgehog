@@ -42,19 +42,26 @@ skip logic and no reduced default set:
 1. `bmad-forge-idea` (`vendor-skills/BMAD/core-skills/bmad-forge-idea`) —
    pressure-test the idea through persona-driven interrogation before
    diverging on it; strengthens, rejects, or clarifies it, optionally
-   writing `forged-idea.md` as input to the skills below.
+   leaving a hardened record as input to the skills below.
 2. `bmad-brainstorming` (`vendor-skills/BMAD/core-skills/bmad-brainstorming`) —
    diverge on the idea before locking anything.
-3. `bmad-product-brief` (`vendor-skills/BMAD/bmm-skills/plan/bmad-product-brief`)
+3. `bmad-deep-recon` (`vendor-skills/BMAD/core-skills/bmad-deep-recon`) —
+   cited research on the idea that survived steps 1 and 2. It answers
+   factual questions, so bring it the ones this product's documents will
+   rest on: how large the reachable market is and who buys, what named
+   competitors ship and charge, and what users of today's options
+   complain about and work around. Drop any the project does not need.
+4. `bmad-product-brief` (`vendor-skills/BMAD/bmm-skills/plan/bmad-product-brief`)
    — the product brief.
-4. `bmad-prfaq` (`vendor-skills/BMAD/bmm-skills/plan/bmad-prfaq`) — vets
+5. `bmad-prfaq` (`vendor-skills/BMAD/bmm-skills/plan/bmad-prfaq`) — vets
    the idea press-release-style.
-5. `bmad-prd` (`vendor-skills/BMAD/bmm-skills/plan/bmad-prd`) — the
+6. `bmad-prd` (`vendor-skills/BMAD/bmm-skills/plan/bmad-prd`) — the
    PRD, including its Glossary (entities, relationships, cardinality).
-6. `bmad-ux` (`vendor-skills/BMAD/bmm-skills/plan/bmad-ux`) — the UX
+7. `bmad-ux` (`vendor-skills/BMAD/bmm-skills/plan/bmad-ux`) — the UX
    spec, `DESIGN.md` + `EXPERIENCE.md`.
-7. `bmad-deep-recon` (`vendor-skills/BMAD/core-skills/bmad-deep-recon`) —
-   market/competitive/user-voice research.
+
+Hand the research report to steps 4 to 6 as a source document, so their
+market, competitor and user claims cite it.
 
 Any skill may itself invoke `bmad-advanced-elicitation`
 (`vendor-skills/BMAD/core-skills/bmad-advanced-elicitation`) at its own pause
@@ -64,8 +71,8 @@ points — that's expected, let it run.
 `hedgehog-copywriting-loop`'s mining step (in its planning-intake
 section) draws only from `02-brief.md` and `03-prfaq.md`, never
 `04-prd.md` or `05-ux-spec/`. On a full run, stop the shelf after
-`bmad-prfaq` (step 4) — or after `bmad-deep-recon` (step 7) where the
-piece genuinely needs market/competitive/user-voice research — and skip
+`bmad-prfaq` (step 5), run `bmad-deep-recon` (step 3) only where the
+piece genuinely needs market/competitive/user-voice research, and skip
 `bmad-prd` and `bmad-ux` entirely. Neither has a module axis, a UI
 surface, or anything else to attach to on this core, so running them
 produces planning artifacts nothing downstream reads. `00-manifest.md`
@@ -118,11 +125,13 @@ No core loop's day-to-day operation, no bootstrap skill, and no
 
 ## Phase 1 — Mining (full-stack-app, pwa-app, authored core)
 
-Read `.hedgehog/BMAD/04-prd.md` only — §3 Glossary and §4 Features.
+Read `.hedgehog/BMAD/04-prd.md` only — §3 Glossary, §4 Features, and its
+project-wide rules (the Cross-Cutting NFRs and Constraints and Guardrails
+sections, where the PRD has them).
 Brainstorming, brief, PR-FAQ, and deep-recon existed to produce a good
 PRD and are not read again here, and the UX spec is read later by its
 own readers (above), not by this mining pass. This is the same read on
-either intake mode — a compressed archive writes those two sections
+either intake mode — a compressed archive writes those sections
 directly, so mining has its documented source whichever mode ran.
 Mining is mechanical: one graph row per PRD element, per this table:
 
@@ -131,6 +140,7 @@ Mining is mechanical: one graph row per PRD element, per this table:
 | §4 Feature | one `intents` row — the feature's description already reads as `goal` + `outcome` |
 | FR "Consequences (testable)" item | `requirements` row, `kind='acceptance'` |
 | Feature-specific NFR / cross-cutting rule | `requirements` row, `kind='rule'` |
+| Project-wide NFR or constraint | one `requirements` row, `kind='rule'`, on every intent it binds |
 | §3 Glossary relationship/cardinality | `intent_dependencies` row (the referencing feature's intent depends on the referenced feature's intent) |
 
 Procedure:
@@ -159,10 +169,25 @@ Procedure:
 2. **Walk that Feature's FRs.** Each FR's "Consequences (testable)" list
    items become that intent's `requirements` with `kind='acceptance'`,
    one per item, verbatim or lightly tightened — no rephrasing that
-   changes what's being tested.
-3. **Collect any NFR or cross-cutting rule scoped to that Feature**
-   (not a project-wide NFR with no single owning Feature) as a
-   `requirements` row with `kind='rule'` on that intent.
+   changes what's being tested. One row states one observable result with
+   its actor and its trigger: *"When a member cancels a booking, the
+   system releases the slot."* Split an item that joins two results. A
+   word nobody can check ("fast", "gracefully", "intuitive") needs the
+   user's number or behavior at Confirm & Lock.
+
+   Then look for the failure path: what the system does on invalid input,
+   a refused permission, a conflict, or an unavailable dependency. Where
+   the PRD states it, write it as its own row (*"If the slot is already
+   taken, then the system rejects the booking and names the conflict."*).
+   Where the PRD is silent and a builder would have to guess, list it as
+   an open question at Confirm & Lock.
+3. **Collect the rules.** An NFR or cross-cutting rule scoped to that
+   Feature is a `requirements` row with `kind='rule'` on its intent. A
+   project-wide one with no single owning Feature ("personal data stays
+   in the EU", "every amount is integer cents") goes, in the same words,
+   on every intent whose work could break it: a task's packet carries
+   only its own intent's requirements, so a rule left off an intent never
+   reaches the agent building it.
 4. **Walk §3 Glossary relationships and cardinality.** Each relationship
    between two entities that belong to different Features' intents
    becomes one `intent_dependencies` row: the intent for the entity
@@ -201,6 +226,11 @@ hard stop.
 
 - Each intent about to be added: `id`, `goal`, `outcome`, its
   `requirements` (rule/acceptance), and its `depends_on` list.
+- Each project-wide rule, and which intents carry it.
+- What mining could not place: any FR, testable consequence, or
+  project-wide rule in the PRD with no `requirements` row, and each open
+  question from step 2. Show "none" when there are none. The user settles
+  each one here: a row, a deliberate omission, or out of scope.
 - This core's boolean decision, where it has one, each boolean
   explicitly on or off with the one-line reason (Auth / Queue / Mobile on
   full-stack-app; sync / remote entities on pwa-app).
