@@ -79,6 +79,9 @@ player presses Play, behind a progress bar.
 - **Record each pick** where the project keeps its design decisions
   (`core-design.md`, or `hedgehog decision add`), with the part of the
   game that owns it.
+- **Check a pick is still current** before installing it: `npm view <name>
+  version deprecated license time.modified`. This list is a snapshot; if a
+  pick is deprecated or its license changed, choose another and say so.
 - **Install the picks together, before the first layer that uses them.**
   Three.js add-ons pin a range of `three`, and some lag its latest
   release. On a peer conflict, move `three` to a version every pick

@@ -1,0 +1,26 @@
+name: Game libraries
+
+# Weekly: checks the packages src/skills/game-libraries recommends against
+# npm and fails when one needs a decision, so the failure notifies
+# maintainers. The list is changed by the game-libraries-update skill, never
+# automatically.
+on:
+  schedule:
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    if: github.repository == 'skyf0xx/hedgehog'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node scripts/check-game-libraries.mjs
