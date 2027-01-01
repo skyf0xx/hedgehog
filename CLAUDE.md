@@ -87,7 +87,9 @@ names them; `init` fetches the one a project asks for.
     claimed task's scope.
   - `game-libraries` — the library shortlist for a game on any core:
     engine, simulation, look, input, sound, multiplayer, and shipping,
-    one default per need, with the traps in each. A core's own skills add
+    one default per need, with the traps in each.
+    `scripts/check-game-libraries.mjs` checks the list against npm weekly,
+    and the maintainer skill `game-libraries-update` changes it. A core's own skills add
     only what its platform changes.
 - `src/registry/` — the core table and the fetcher that acts on it.
   `cores.json` names every core, the npm package that ships it, its

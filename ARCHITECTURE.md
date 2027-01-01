@@ -234,7 +234,7 @@ once-per-project, exclusive `ship` last. The app's shape (`frontend`,
 `backend` or `full`, in `app.json`) decides which halves exist; a layer
 for a half the app lacks closes as a no-op. `permaweb-eng` builds every
 layer. `hedgehog-permaweb-loop` runs planning intake, which decides the
-shape and each feature's kind (`records`, `game`, `page`, `local`,
+shape and each feature's kind (`records`, `game`, `live`, `page`, `local`,
 `process`); intake is mechanical or BMAD, asked the same way as on
 `deepseek-harness`. `permaweb-process`, `permaweb-frontend` and
 `permaweb-deploy` carry the reference material; `permaweb-update`
