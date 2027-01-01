@@ -85,6 +85,10 @@ names them; `init` fetches the one a project asks for.
     logic, one responsibility per file with concrete signals for when to
     split, no speculative abstraction, and refactors kept inside the
     claimed task's scope.
+  - `game-libraries` — the library shortlist for a game on any core:
+    engine, simulation, look, input, sound, multiplayer, and shipping,
+    one default per need, with the traps in each. A core's own skills add
+    only what its platform changes.
 - `src/registry/` — the core table and the fetcher that acts on it.
   `cores.json` names every core, the npm package that ships it, its
   version range, its install flag (absent on `authored` and `adopted`,
